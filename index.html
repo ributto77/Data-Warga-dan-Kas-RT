@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="id"><head><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPERAT - Sistem Informasi &amp; Manajemen RT Terpadu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Aturan cetak (Print / PDF) bersih */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+            #printArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+                background: white !important;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.top-0{top:0px}.bottom-5{bottom:1.25rem}.left-0{left:0px}.right-0{right:0px}.right-5{right:1.25rem}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-auto{margin-top:auto}.ml-1{margin-left:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-3{height:0.75rem}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-12{width:3rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-full{width:100%}.w-3{width:0.75rem}.max-w-7xl{max-width:80rem}.max-w-5xl{max-width:64rem}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.flex-grow{flex-grow:1}.border-collapse{border-collapse:collapse}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-3{gap:0.75rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-4{gap:1rem}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-t-lg{border-top-left-radius:0.5rem;border-top-right-radius:0.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-t{border-top-width:1px}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.border-emerald-600\/80{border-color:rgb(5 150 105 / 0.8)}.border-emerald-700\/80{border-color:rgb(4 120 87 / 0.8)}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.bg-emerald-800{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-emerald-900\/30{background-color:rgb(6 78 59 / 0.3)}.bg-emerald-900\/40{background-color:rgb(6 78 59 / 0.4)}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-100\/50{background-color:rgb(241 245 249 / 0.5)}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-emerald-800{--tw-gradient-from:#065f46 var(--tw-gradient-from-position);--tw-gradient-to:rgb(6 95 70 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-emerald-700{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-2{padding:0.5rem}.px-4{padding-left:1rem;padding-right:1rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-4{padding-bottom:1rem}.pt-4{padding-top:1rem}.pb-20{padding-bottom:5rem}.pl-10{padding-left:2.5rem}.pl-11{padding-left:2.75rem}.pl-3\.5{padding-left:0.875rem}.pr-10{padding-right:2.5rem}.pr-3{padding-right:0.75rem}.pr-3\.5{padding-right:0.875rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.last\:border-0:last-child{border-width:0px}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700\/40:hover{background-color:rgb(4 120 87 / 0.4)}.hover\:bg-emerald-700\/70:hover{background-color:rgb(4 120 87 / 0.7)}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50\/80:hover{background-color:rgb(248 250 252 / 0.8)}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-emerald-500:focus{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:my-8{margin-top:2rem;margin-bottom:2rem}.sm\:inline{display:inline}.sm\:w-auto{width:auto}.sm\:max-w-lg{max-width:32rem}.sm\:max-w-sm{max-width:24rem}.sm\:flex-none{flex:none}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-nowrap{flex-wrap:nowrap}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:p-0{padding:0px}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width: 768px){.md\:flex-row{flex-direction:row}}@media (min-width: 1024px){.lg\:px-8{padding-left:2rem;padding-right:2rem}}</style></head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header / Navbar & Navigasi Tab Utama -->
+    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-700 p-2.5 rounded-xl border border-emerald-600 shadow-inner">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="building-2" aria-hidden="true" class="lucide lucide-building-2 w-6 h-6 text-emerald-100"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>
+                    </div>
+                    <div>
+                        <h1 id="headerTitleRT" class="text-xl font-bold tracking-tight leading-tight">Manajemen RT 001 / RW 005</h1>
+                        <p id="headerSubtitleRT" class="text-xs text-emerald-200 font-medium">Perumahan Griya Asri, Sinduadi, Mlati, Kabupaten Sleman</p>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Dinamis di Kanan Atas (Disesuaikan via JS per tab) -->
+                <div id="headerActionsWarga" class="flex items-center gap-2">
+                    <button onclick="openPreviewWargaModal()" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium px-3.5 py-2.5 rounded-xl border border-emerald-600 transition shadow-sm active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-search" aria-hidden="true" class="lucide lucide-file-search w-4 h-4"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><circle cx="11.5" cy="14.5" r="2.5"></circle><path d="M13.3 16.3 15 18"></path></svg>
+                        <span>Preview &amp; Export</span>
+                    </button>
+                    <button onclick="openWargaModal()" class="flex items-center gap-2 bg-white hover:bg-emerald-50 text-emerald-800 text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-plus" aria-hidden="true" class="lucide lucide-user-plus w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>
+                        <span>Tambah Warga</span>
+                    </button>
+                </div>
+
+                <div id="headerActionsKas" class="hidden items-center gap-2">
+                    <button onclick="openPreviewKasModal()" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium px-3.5 py-2.5 rounded-xl border border-emerald-600 transition shadow-sm active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-spreadsheet" aria-hidden="true" class="lucide lucide-file-spreadsheet w-4 h-4"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M8 13h2"></path><path d="M14 13h2"></path><path d="M8 17h2"></path><path d="M14 17h2"></path></svg>
+                        <span>Preview &amp; Export Kas</span>
+                    </button>
+                    <button onclick="openKasModal()" class="flex items-center gap-2 bg-white hover:bg-emerald-50 text-emerald-800 text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus-circle" aria-hidden="true" class="lucide lucide-plus-circle w-4 h-4"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>
+                        <span>Catat Transaksi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab Terpisah -->
+            <nav class="flex items-center justify-between gap-2 border-t border-emerald-700/80 pt-1 overflow-x-auto">
+                <div class="flex gap-2">
+                    <button id="tabBtnWarga" onclick="switchTab('warga')" class="flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 border-white text-white transition rounded-t-lg bg-emerald-900/30 whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                        <span>Data Warga</span>
+                    </button>
+                    <button id="tabBtnKas" onclick="switchTab('kas')" class="flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white hover:bg-emerald-700/40 transition rounded-t-lg whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet" aria-hidden="true" class="lucide lucide-wallet w-4 h-4"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
+                        <span>Catatan Kas RT</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2 mb-1">
+                    <button onclick="openIdentitasModal()" title="Edit Identitas &amp; Pengurus RT" class="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-100 hover:text-white bg-emerald-900/40 hover:bg-emerald-700/70 border border-emerald-600/80 rounded-lg transition active:scale-95 whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" aria-hidden="true" class="lucide lucide-settings w-4 h-4"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <span>Identitas RT</span>
+                    </button>
+                    <button onclick="downloadIndexHtml()" title="Unduh seluruh aplikasi sebagai file index.html" class="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-100 hover:text-white bg-emerald-900/40 hover:bg-emerald-700/70 border border-emerald-600/80 rounded-lg transition active:scale-95 whitespace-nowrap">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code-2" aria-hidden="true" class="lucide lucide-file-code-2 w-4 h-4"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>
+                        <span>Download index.html</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+
+        <!-- ==================== MENU 1: DATA WARGA ==================== -->
+        <div id="sectionWarga" class="space-y-6 fade-in">
+            <!-- Ringkasan Statistik Warga -->
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Total Warga</p>
+                        <h2 id="stat-total" class="text-3xl font-bold text-slate-800 mt-1">5</h2>
+                        <p class="text-xs text-slate-400 mt-1">Jiwa terdaftar</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-6 h-6"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Total Kepala Keluarga</p>
+                        <h2 id="stat-kk" class="text-3xl font-bold text-emerald-700 mt-1">2</h2>
+                        <p class="text-xs text-slate-400 mt-1">Kepala keluarga aktif</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" aria-hidden="true" class="lucide lucide-shield-check w-6 h-6"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Total Anggota</p>
+                        <h2 id="stat-anggota" class="text-3xl font-bold text-slate-800 mt-1">3</h2>
+                        <p class="text-xs text-slate-400 mt-1">Istri, anak, famili lain</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-check" aria-hidden="true" class="lucide lucide-user-check w-6 h-6"><path d="m16 11 2 2 4-4"></path><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Kontrol Pencarian & Filter Warga -->
+            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <div class="relative flex-grow">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-5 h-5 text-slate-400"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+                        </div>
+                        <input type="text" id="searchInput" oninput="renderWargaData()" placeholder="Cari Nama Lengkap, No. KK, atau NIK..." class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                        <button id="clearSearchBtn" onclick="clearSearchWarga()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                        <select id="statusFilter" onchange="renderWargaData()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Semua Status</option>
+                            <option value="Kepala Keluarga">Kepala Keluarga</option>
+                            <option value="Anggota">Semua Anggota</option>
+                        </select>
+
+                        <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                            <button id="btnViewTable" onclick="setViewMode('table')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-800 shadow-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list" aria-hidden="true" class="lucide lucide-list w-4 h-4"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg>
+                                <span class="hidden sm:inline">Tabel</span>
+                            </button>
+                            <button id="btnViewGroup" onclick="setViewMode('group')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="layers" aria-hidden="true" class="lucide lucide-layers w-4 h-4"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
+                                <span class="hidden sm:inline">Grup KK</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Area Daftar Warga -->
+            <section id="wargaDataContainer">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                        <th class="px-5 py-3.5 w-12">No</th>
+                                        <th class="px-5 py-3.5">Nama Lengkap</th>
+                                        <th class="px-5 py-3.5">Nomor KK</th>
+                                        <th class="px-5 py-3.5">NIK</th>
+                                        <th class="px-5 py-3.5">Status Keluarga</th>
+                                        <th class="px-5 py-3.5 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">1</td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">Budi Santoso</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011205120001</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011508800002</td>
+                        <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-3 h-3"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg> Kepala Keluarga
+                </span></td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openWargaModal('w1')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('warga', 'w1', 'Budi Santoso')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">2</td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">Rizky Pratama</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011205120001</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011011080003</td>
+                        <td class="px-5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Anak</span></td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openWargaModal('w3')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('warga', 'w3', 'Rizky Pratama')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">3</td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">Siti Aminah</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011205120001</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404015203830001</td>
+                        <td class="px-5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span></td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openWargaModal('w2')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('warga', 'w2', 'Siti Aminah')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">4</td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">Hendra Wijaya</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404012008150004</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404010504780001</td>
+                        <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-3 h-3"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg> Kepala Keluarga
+                </span></td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openWargaModal('w4')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('warga', 'w4', 'Hendra Wijaya')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">5</td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">Dewi Lestari</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404012008150004</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404014809820002</td>
+                        <td class="px-5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span></td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openWargaModal('w5')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('warga', 'w5', 'Dewi Lestari')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr></tbody>
+                            </table>
+                        </div>
+                        <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+                            Menampilkan <strong>5</strong> data warga
+                        </div>
+                    </div></section>
+        </div>
+
+        <!-- ==================== MENU 2: CATATAN KAS RT ==================== -->
+        <div id="sectionKas" class="hidden space-y-6 fade-in">
+            <!-- Kartu Statistik Keuangan -->
+            <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-gradient-to-br from-emerald-800 to-emerald-700 rounded-2xl p-5 text-white shadow-md flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-emerald-100">Total Saldo Kas Saat Ini</p>
+                        <h2 id="kas-saldo" class="text-2xl sm:text-3xl font-bold mt-1">Rp 615.000</h2>
+                        <p class="text-xs text-emerald-200 mt-1">Pemasukan dikurangi Pengeluaran</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet" aria-hidden="true" class="lucide lucide-wallet w-6 h-6 text-white"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Total Pemasukan</p>
+                        <h2 id="kas-masuk" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">Rp 1.050.000</h2>
+                        <p id="kas-masuk-count" class="text-xs text-slate-400 mt-1">2 transaksi masuk</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-up" aria-hidden="true" class="lucide lucide-trending-up w-6 h-6"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Total Pengeluaran</p>
+                        <h2 id="kas-keluar" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">Rp 435.000</h2>
+                        <p id="kas-keluar-count" class="text-xs text-slate-400 mt-1">2 transaksi keluar</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-down" aria-hidden="true" class="lucide lucide-trending-down w-6 h-6"><path d="M16 17h6v-6"></path><path d="m22 17-8.5-8.5-5 5L2 7"></path></svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Kontrol Pencarian & Filter Kas -->
+            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <div class="relative flex-grow">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-5 h-5 text-slate-400"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+                        </div>
+                        <input type="text" id="kasSearchInput" oninput="renderKasData()" placeholder="Cari keterangan atau kategori transaksi..." class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                        <button id="clearKasSearchBtn" onclick="clearSearchKas()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                        <select id="kasJenisFilter" onchange="renderKasData()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Semua Jenis</option>
+                            <option value="Pemasukan">Pemasukan</option>
+                            <option value="Pengeluaran">Pengeluaran</option>
+                        </select>
+
+                        <input type="month" id="kasMonthFilter" onchange="renderKasData()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" title="Filter Bulan &amp; Tahun">
+
+                        <button onclick="resetKasMonth()" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-semibold transition" title="Tampilkan Semua Bulan">
+                            Semua
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tabel Daftar Transaksi Kas -->
+            <section id="kasDataContainer">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Tanggal</th>
+                                    <th class="px-5 py-3.5">Kategori</th>
+                                    <th class="px-5 py-3.5">Keterangan</th>
+                                    <th class="px-5 py-3.5 text-right">Pemasukan</th>
+                                    <th class="px-5 py-3.5 text-right">Pengeluaran</th>
+                                    <th class="px-5 py-3.5 text-right">Saldo Berjalan</th>
+                                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">01 Des 2026</td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                Iuran Bulanan
+                            </span>
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-slate-800">Iuran Warga Blok A (Desember)</td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-emerald-600 text-right whitespace-nowrap">
+                            Rp 750.000
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-rose-600 text-right whitespace-nowrap">
+                            -
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-bold text-slate-800 text-right whitespace-nowrap">
+                            Rp 750.000
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openKasModal('k1')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('kas', 'k1', 'Iuran Warga Blok A (Desember)')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">05 Des 2026</td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                Sumbangan / Donasi
+                            </span>
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-slate-800">Donasi Bapak Hendra untuk perbaikan pos</td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-emerald-600 text-right whitespace-nowrap">
+                            Rp 300.000
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-rose-600 text-right whitespace-nowrap">
+                            -
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-bold text-slate-800 text-right whitespace-nowrap">
+                            Rp 1.050.000
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openKasModal('k2')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('kas', 'k2', 'Donasi Bapak Hendra untuk perbaikan pos')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">08 Des 2026</td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                Keamanan &amp; Kebersihan
+                            </span>
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-slate-800">Iuran sampah &amp; operasional ronda malam</td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-emerald-600 text-right whitespace-nowrap">
+                            -
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-rose-600 text-right whitespace-nowrap">
+                            Rp 250.000
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-bold text-slate-800 text-right whitespace-nowrap">
+                            Rp 800.000
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openKasModal('k3')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('kas', 'k3', 'Iuran sampah &amp; operasional ronda malam')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">14 Des 2026</td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                Perbaikan Fasilitas
+                            </span>
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-slate-800">Beli 3 lampu LED jalan &amp; kabel</td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-emerald-600 text-right whitespace-nowrap">
+                            -
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-rose-600 text-right whitespace-nowrap">
+                            Rp 185.000
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-bold text-slate-800 text-right whitespace-nowrap">
+                            Rp 615.000
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openKasModal('k4')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                            </button>
+                            <button onclick="askDelete('kas', 'k4', 'Beli 3 lampu LED jalan &amp; kabel')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            </button>
+                        </td>
+                    </tr></tbody>
+                        </table>
+                    </div>
+                    <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+                        Menampilkan <strong>4</strong> transaksi
+                    </div>
+                </div></section>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto py-4 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+            <p>© 2026 Manajemen RT Terpadu. Tersimpan otomatis di peramban Anda.</p>
+            <p class="flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield" aria-hidden="true" class="lucide lucide-shield w-3.5 h-3.5"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg>
+                Gunakan menu Preview &amp; Export untuk mencadangkan file CSV / PDF secara berkala.
+            </p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL: TAMBAH / EDIT WARGA ==================== -->
+    <div id="wargaModal" class="fixed inset-0 z-50 hidden overflow-y-auto no-print">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeWargaModal()"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl sm:my-8 sm:max-w-lg w-full border border-slate-100 fade-in">
+                <div class="bg-emerald-800 px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-white flex items-center gap-2" id="wargaModalTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-plus" aria-hidden="true" class="lucide lucide-user-plus w-5 h-5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg> Tambah Data Warga
+                    </h3>
+                    <button onclick="closeWargaModal()" class="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form id="wargaForm" onsubmit="saveWarga(event)" class="p-6 space-y-4">
+                    <input type="hidden" id="wargaEditId">
+                    <div>
+                        <label for="nama" class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+                        <input type="text" id="nama" required="" placeholder="Contoh: Budi Santoso" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="noKK" class="block text-sm font-medium text-slate-700">Nomor KK (16 Digit) <span class="text-red-500">*</span></label>
+                            <span id="kkCount" class="text-xs text-slate-400">0/16</span>
+                        </div>
+                        <input type="text" id="noKK" required="" maxlength="16" pattern="\d{16}" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateCounter('noKK', 'kkCount')" placeholder="Masukkan 16 digit Nomor KK" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="nik" class="block text-sm font-medium text-slate-700">NIK (16 Digit) <span class="text-red-500">*</span></label>
+                            <span id="nikCount" class="text-xs text-slate-400">0/16</span>
+                        </div>
+                        <input type="text" id="nik" required="" maxlength="16" pattern="\d{16}" inputmode="numeric" oninput="this.value = this.value.replace(/[^0-9]/g, ''); updateCounter('nik', 'nikCount')" placeholder="Masukkan 16 digit NIK" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label for="status" class="block text-sm font-medium text-slate-700 mb-1">Status dalam Keluarga <span class="text-red-500">*</span></label>
+                        <select id="status" required="" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Kepala Keluarga">Kepala Keluarga</option>
+                            <option value="Istri">Istri (Anggota)</option>
+                            <option value="Anak">Anak (Anggota)</option>
+                            <option value="Orang Tua">Orang Tua / Mertua (Anggota)</option>
+                            <option value="Famili Lain">Famili Lain (Anggota)</option>
+                        </select>
+                    </div>
+
+                    <div id="wargaFormError" class="hidden bg-red-50 text-red-700 text-xs p-3 rounded-xl border border-red-200 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="alert-circle" aria-hidden="true" class="lucide lucide-alert-circle w-4 h-4 flex-shrink-0"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
+                        <span id="wargaFormErrorText"></span>
+                    </div>
+
+                    <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="closeWargaModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-sm transition flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="save" aria-hidden="true" class="lucide lucide-save w-4 h-4"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Simpan Data
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: TAMBAH / EDIT KAS RT ==================== -->
+    <div id="kasModal" class="fixed inset-0 z-50 hidden overflow-y-auto no-print">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeKasModal()"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl sm:my-8 sm:max-w-lg w-full border border-slate-100 fade-in">
+                <div class="bg-emerald-800 px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-white flex items-center gap-2" id="kasModalTitle">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus-circle" aria-hidden="true" class="lucide lucide-plus-circle w-5 h-5"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg> Catat Transaksi Kas
+                    </h3>
+                    <button onclick="closeKasModal()" class="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form id="kasForm" onsubmit="saveKas(event)" class="p-6 space-y-4">
+                    <input type="hidden" id="kasEditId">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="kasTanggal" class="block text-sm font-medium text-slate-700 mb-1">Tanggal <span class="text-red-500">*</span></label>
+                            <input type="date" id="kasTanggal" required="" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div>
+                            <label for="kasJenis" class="block text-sm font-medium text-slate-700 mb-1">Jenis Transaksi <span class="text-red-500">*</span></label>
+                            <select id="kasJenis" required="" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="Pemasukan">Pemasukan (+)</option>
+                                <option value="Pengeluaran">Pengeluaran (-)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="kasKategori" class="block text-sm font-medium text-slate-700 mb-1">Kategori <span class="text-red-500">*</span></label>
+                        <select id="kasKategori" required="" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Iuran Bulanan">Iuran Bulanan</option>
+                            <option value="Sumbangan / Donasi">Sumbangan / Donasi</option>
+                            <option value="Keamanan &amp; Kebersihan">Keamanan &amp; Kebersihan</option>
+                            <option value="Operasional RT">Operasional RT</option>
+                            <option value="Perbaikan Fasilitas">Perbaikan Fasilitas</option>
+                            <option value="Kegiatan Warga">Kegiatan Warga</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="kasKeterangan" class="block text-sm font-medium text-slate-700 mb-1">Keterangan / Uraian <span class="text-red-500">*</span></label>
+                        <input type="text" id="kasKeterangan" required="" placeholder="Contoh: Iuran Warga Blok A / Beli lampu jalan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label for="kasNominal" class="block text-sm font-medium text-slate-700 mb-1">Nominal (Rp) <span class="text-red-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500 font-semibold text-sm">Rp</span>
+                            <input type="number" id="kasNominal" required="" min="1" step="1" placeholder="50000" class="w-full pl-11 pr-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="closeKasModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-sm transition flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="save" aria-hidden="true" class="lucide lucide-save w-4 h-4"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Simpan Transaksi
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT IDENTITAS RT ==================== -->
+    <div id="identitasModal" class="fixed inset-0 z-50 overflow-y-auto no-print hidden">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeIdentitasModal()"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-xl sm:my-8 sm:max-w-lg w-full border border-slate-100 fade-in">
+                <div class="bg-emerald-800 px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" aria-hidden="true" class="lucide lucide-settings w-5 h-5"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg> Edit Identitas RT
+                    </h3>
+                    <button onclick="closeIdentitasModal()" class="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                    </button>
+                </div>
+
+                <form id="identitasForm" onsubmit="saveIdentitas(event)" class="p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="idRt" class="block text-sm font-medium text-slate-700 mb-1">Nomor RT / RW <span class="text-red-500">*</span></label>
+                            <input type="text" id="idRt" required="" placeholder="Contoh: RT 001 / RW 005" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label for="idLingkungan" class="block text-sm font-medium text-slate-700 mb-1">Dusun / Perumahan</label>
+                            <input type="text" id="idLingkungan" placeholder="Opsional" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="idDesa" class="block text-sm font-medium text-slate-700 mb-1">Desa / Kelurahan <span class="text-red-500">*</span></label>
+                            <input type="text" id="idDesa" required="" placeholder="Contoh: Sinduadi" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label for="idKecamatan" class="block text-sm font-medium text-slate-700 mb-1">Kecamatan <span class="text-red-500">*</span></label>
+                            <input type="text" id="idKecamatan" required="" placeholder="Contoh: Mlati" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="idKota" class="block text-sm font-medium text-slate-700 mb-1">Kabupaten / Kota <span class="text-red-500">*</span></label>
+                        <input type="text" id="idKota" required="" placeholder="Contoh: Kabupaten Sleman" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="idKetua" class="block text-sm font-medium text-slate-700 mb-1">Nama Ketua RT <span class="text-red-500">*</span></label>
+                            <input type="text" id="idKetua" required="" placeholder="Nama lengkap Ketua RT" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label for="idBendahara" class="block text-sm font-medium text-slate-700 mb-1">Nama Bendahara RT</label>
+                            <input type="text" id="idBendahara" placeholder="Opsional (untuk laporan kas)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="idKontak" class="block text-sm font-medium text-slate-700 mb-1">Nomor Kontak / WhatsApp RT</label>
+                        <input type="text" id="idKontak" placeholder="Contoh: 0812-3456-7890 (Opsional)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="closeIdentitasModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-sm transition flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="save" aria-hidden="true" class="lucide lucide-save w-4 h-4"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg> Simpan Identitas
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PREVIEW & EXPORT (DINAMIS UNTUK WARGA & KAS) ==================== -->
+    <div id="previewModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 py-6 text-center sm:p-4">
+            <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm no-print" onclick="closePreviewModal()"></div>
+            <div class="relative inline-block bg-white rounded-2xl text-left overflow-hidden shadow-2xl w-full max-w-5xl border border-slate-200 fade-in flex flex-col max-h-[90vh]">
+                
+                <!-- Modal Header -->
+                <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between no-print">
+                    <div>
+                        <h3 class="text-lg font-bold flex items-center gap-2" id="previewModalTitle">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-search" aria-hidden="true" class="lucide lucide-file-search w-5 h-5 text-emerald-400"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><circle cx="11.5" cy="14.5" r="2.5"></circle><path d="M13.3 16.3 15 18"></path></svg> Preview File Sebelum Export
+                        </h3>
+                        <p class="text-xs text-slate-300 mt-0.5">Periksa kembali kesesuaian data sebelum mengunduh atau mencetak.</p>
+                    </div>
+                    <button onclick="closePreviewModal()" class="text-slate-300 hover:text-white p-1.5 rounded-lg hover:bg-slate-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Filter Bar khusus Preview Data Warga -->
+                <div id="previewWargaControls" class="bg-slate-50 px-6 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+                    <div class="flex items-center gap-2">
+                        <label for="previewWargaFilter" class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Pilih Data:</label>
+                        <select id="previewWargaFilter" onchange="renderPreviewWargaContent()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Semua Data Warga</option>
+                            <option value="KK">Hanya Kepala Keluarga</option>
+                            <option value="ANGGOTA">Hanya Anggota Keluarga</option>
+                            <option value="CURRENT">Sesuai Pencarian Saat Ini</option>
+                        </select>
+                    </div>
+                    <div class="text-xs text-slate-500 font-medium" id="previewMetaInfo"></div>
+                </div>
+
+                <!-- Filter Bar khusus Preview Kas -->
+                <div id="previewKasControls" class="hidden bg-slate-50 px-6 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+                    <div class="flex items-center gap-2">
+                        <label for="previewKasFilter" class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Pilih Periode / Data:</label>
+                        <select id="previewKasFilter" onchange="renderPreviewKasContent()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Semua Transaksi Kas</option>
+                            <option value="CURRENT">Sesuai Filter Saat Ini</option>
+                        </select>
+                    </div>
+                    <div class="text-xs text-slate-500 font-medium" id="previewKasMetaInfo"></div>
+                </div>
+
+                <!-- Area Konten Preview (Sekaligus area cetak / printArea) -->
+                <div class="p-6 overflow-y-auto flex-grow bg-slate-100/50">
+                    <div id="printArea" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                        <!-- Konten tabel preview diisi via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Modal Footer Aksi -->
+                <div class="bg-white px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+                    <button onclick="closePreviewModal()" class="w-full sm:w-auto px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                        Tutup
+                    </button>
+                    <div class="flex w-full sm:w-auto items-center gap-2">
+                        <button onclick="window.print()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl transition active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="printer" aria-hidden="true" class="lucide lucide-printer w-4 h-4"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+                            <span>Cetak / PDF</span>
+                        </button>
+                        <button id="btnDownloadCSV" onclick="executeCSVExport()" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-sm transition active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download w-4 h-4"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
+                            <span>Unduh CSV (Excel)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: KONFIRMASI HAPUS ==================== -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden overflow-y-auto no-print">
+        <div class="flex items-center justify-center min-h-screen px-4 text-center">
+            <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeDeleteModal()"></div>
+            <div class="relative inline-block bg-white rounded-2xl p-6 text-center shadow-xl sm:max-w-sm w-full border border-slate-100 fade-in">
+                <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-6 h-6"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 mb-1" id="deleteTitle">Hapus Data?</h3>
+                <p class="text-sm text-slate-500 mb-6" id="deleteText">Data ini akan dihapus secara permanen dari daftar.</p>
+                <div class="flex justify-center gap-3">
+                    <button onclick="closeDeleteModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
+                    <button id="confirmDeleteBtn" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-sm transition active:scale-95">Ya, Hapus</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0 no-print">
+        <div class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check-circle-2" aria-hidden="true" class="lucide lucide-check-circle-2 w-4 h-4 text-emerald-400"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>
+            <span id="toastMessage">Berhasil!</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Konfigurasi Penyimpanan ---
+        const STORAGE_WARGA = 'data_warga_rt_v1';
+        const STORAGE_KAS = 'data_kas_rt_v1';
+        const STORAGE_IDENTITAS = 'data_identitas_rt_v1';
+
+        let wargaData = [];
+        let kasData = [];
+        let identitasRT = {};
+        let activeTab = 'warga'; // 'warga' atau 'kas'
+        let viewMode = 'table'; // 'table' atau 'group'
+        let previewMode = 'warga'; // 'warga' atau 'kas'
+        let deleteContext = { type: null, id: null };
+
+        // Data default Identitas RT
+        const defaultIdentitas = {
+            rtRw: 'RT 001 / RW 005',
+            lingkungan: 'Perumahan Griya Asri',
+            desa: 'Sinduadi',
+            kecamatan: 'Mlati',
+            kota: 'Kabupaten Sleman',
+            ketua: 'Budi Santoso',
+            bendahara: 'Siti Aminah',
+            kontak: '0812-3456-7890'
+        };
+
+        // Data contoh awal Warga
+        const sampleWarga = [
+            { id: 'w1', nama: 'Budi Santoso', noKK: '3404011205120001', nik: '3404011508800002', status: 'Kepala Keluarga' },
+            { id: 'w2', nama: 'Siti Aminah', noKK: '3404011205120001', nik: '3404015203830001', status: 'Istri' },
+            { id: 'w3', nama: 'Rizky Pratama', noKK: '3404011205120001', nik: '3404011011080003', status: 'Anak' },
+            { id: 'w4', nama: 'Hendra Wijaya', noKK: '3404012008150004', nik: '3404010504780001', status: 'Kepala Keluarga' },
+            { id: 'w5', nama: 'Dewi Lestari', noKK: '3404012008150004', nik: '3404014809820002', status: 'Istri' }
+        ];
+
+        // Data contoh awal Kas RT
+        const sampleKas = [
+            { id: 'k1', tanggal: '2026-12-01', jenis: 'Pemasukan', kategori: 'Iuran Bulanan', keterangan: 'Iuran Warga Blok A (Desember)', nominal: 750000 },
+            { id: 'k2', tanggal: '2026-12-05', jenis: 'Pemasukan', kategori: 'Sumbangan / Donasi', keterangan: 'Donasi Bapak Hendra untuk perbaikan pos', nominal: 300000 },
+            { id: 'k3', tanggal: '2026-12-08', jenis: 'Pengeluaran', kategori: 'Keamanan & Kebersihan', keterangan: 'Iuran sampah & operasional ronda malam', nominal: 250000 },
+            { id: 'k4', tanggal: '2026-12-14', jenis: 'Pengeluaran', kategori: 'Perbaikan Fasilitas', keterangan: 'Beli 3 lampu LED jalan & kabel', nominal: 185000 }
+        ];
+
+        // --- Inisialisasi ---
+        function init() {
+            // Muat Identitas RT
+            const savedIdentitas = localStorage.getItem(STORAGE_IDENTITAS);
+            if (savedIdentitas) {
+                try { identitasRT = { ...defaultIdentitas, ...JSON.parse(savedIdentitas) }; }
+                catch { identitasRT = { ...defaultIdentitas }; }
+            } else {
+                identitasRT = { ...defaultIdentitas };
+                saveIdentitasStorage();
+            }
+            applyIdentitasToHeader();
+
+            // Muat Data Warga
+            const savedWarga = localStorage.getItem(STORAGE_WARGA);
+            if (savedWarga) {
+                try { wargaData = JSON.parse(savedWarga); } catch { wargaData = [...sampleWarga]; }
+            } else {
+                wargaData = [...sampleWarga];
+                saveWargaStorage();
+            }
+
+            // Muat Data Kas
+            const savedKas = localStorage.getItem(STORAGE_KAS);
+            if (savedKas) {
+                try { kasData = JSON.parse(savedKas); } catch { kasData = [...sampleKas]; }
+            } else {
+                kasData = [...sampleKas];
+                saveKasStorage();
+            }
+
+            renderWargaData();
+            renderKasData();
+            lucide.createIcons();
+        }
+
+        function saveWargaStorage() { localStorage.setItem(STORAGE_WARGA, JSON.stringify(wargaData)); }
+        function saveKasStorage() { localStorage.setItem(STORAGE_KAS, JSON.stringify(kasData)); }
+        function saveIdentitasStorage() { localStorage.setItem(STORAGE_IDENTITAS, JSON.stringify(identitasRT)); }
+
+        // --- Logika Identitas RT ---
+        function applyIdentitasToHeader() {
+            const titleEl = document.getElementById('headerTitleRT');
+            const subEl = document.getElementById('headerSubtitleRT');
+            if (titleEl) titleEl.textContent = `Manajemen ${identitasRT.rtRw}`;
+            if (subEl) {
+                const lokasi = [identitasRT.lingkungan, identitasRT.desa, identitasRT.kecamatan, identitasRT.kota]
+                    .filter(Boolean).join(', ');
+                subEl.textContent = lokasi || 'Pendataan Warga & Catatan Kas RT';
+            }
+        }
+
+        function openIdentitasModal() {
+            document.getElementById('idRt').value = identitasRT.rtRw || '';
+            document.getElementById('idLingkungan').value = identitasRT.lingkungan || '';
+            document.getElementById('idDesa').value = identitasRT.desa || '';
+            document.getElementById('idKecamatan').value = identitasRT.kecamatan || '';
+            document.getElementById('idKota').value = identitasRT.kota || '';
+            document.getElementById('idKetua').value = identitasRT.ketua || '';
+            document.getElementById('idBendahara').value = identitasRT.bendahara || '';
+            document.getElementById('idKontak').value = identitasRT.kontak || '';
+            document.getElementById('identitasModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeIdentitasModal() {
+            document.getElementById('identitasModal').classList.add('hidden');
+        }
+
+        function saveIdentitas(e) {
+            e.preventDefault();
+            identitasRT = {
+                rtRw: document.getElementById('idRt').value.trim(),
+                lingkungan: document.getElementById('idLingkungan').value.trim(),
+                desa: document.getElementById('idDesa').value.trim(),
+                kecamatan: document.getElementById('idKecamatan').value.trim(),
+                kota: document.getElementById('idKota').value.trim(),
+                ketua: document.getElementById('idKetua').value.trim(),
+                bendahara: document.getElementById('idBendahara').value.trim(),
+                kontak: document.getElementById('idKontak').value.trim()
+            };
+            saveIdentitasStorage();
+            applyIdentitasToHeader();
+            closeIdentitasModal();
+            showToast('Identitas RT berhasil diperbarui');
+        }
+
+        function getWilayahLengkap() {
+            const parts = [];
+            if (identitasRT.lingkungan) parts.push(identitasRT.lingkungan);
+            if (identitasRT.desa) parts.push(`Desa/Kel. ${identitasRT.desa}`);
+            if (identitasRT.kecamatan) parts.push(`Kec. ${identitasRT.kecamatan}`);
+            if (identitasRT.kota) parts.push(identitasRT.kota);
+            return parts.join(', ');
+        }
+
+        // --- Navigasi Tab ---
+        function switchTab(tab) {
+            activeTab = tab;
+            const secWarga = document.getElementById('sectionWarga');
+            const secKas = document.getElementById('sectionKas');
+            const btnWarga = document.getElementById('tabBtnWarga');
+            const btnKas = document.getElementById('tabBtnKas');
+            const hdrWarga = document.getElementById('headerActionsWarga');
+            const hdrKas = document.getElementById('headerActionsKas');
+
+            if (tab === 'warga') {
+                secWarga.classList.remove('hidden');
+                secKas.classList.add('hidden');
+                hdrWarga.classList.remove('hidden');
+                hdrWarga.classList.add('flex');
+                hdrKas.classList.add('hidden');
+                hdrKas.classList.remove('flex');
+
+                btnWarga.className = 'flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 border-white text-white transition rounded-t-lg bg-emerald-900/30';
+                btnKas.className = 'flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white hover:bg-emerald-700/40 transition rounded-t-lg';
+            } else {
+                secWarga.classList.add('hidden');
+                secKas.classList.remove('hidden');
+                hdrWarga.classList.add('hidden');
+                hdrWarga.classList.remove('flex');
+                hdrKas.classList.remove('hidden');
+                hdrKas.classList.add('flex');
+
+                btnKas.className = 'flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 border-white text-white transition rounded-t-lg bg-emerald-900/30';
+                btnWarga.className = 'flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white hover:bg-emerald-700/40 transition rounded-t-lg';
+                renderKasData();
+            }
+            lucide.createIcons();
+        }
+
+        // --- Notifikasi Toast ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('hidden');
+            void toast.offsetWidth;
+            toast.classList.remove('translate-y-2', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2500);
+        }
+
+        // --- Download Source Code sebagai index.html ---
+        function downloadIndexHtml() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'index.html';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('File index.html berhasil diunduh!');
+        }
+
+        // --- Utilitas Format ---
+        function formatRupiah(angka) {
+            return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+        }
+
+        function formatTanggalIndo(tglStr) {
+            if (!tglStr) return '-';
+            const [y, m, d] = tglStr.split('-');
+            const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${d} ${bulan[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ==================== LOGIKA MENU 1: DATA WARGA ====================
+        function updateCounter(inputId, counterId) {
+            const val = document.getElementById(inputId).value;
+            const counter = document.getElementById(counterId);
+            counter.textContent = `${val.length}/16`;
+            counter.className = val.length === 16 ? 'text-xs text-emerald-600 font-semibold' : 'text-xs text-slate-400';
+        }
+
+        function clearSearchWarga() {
+            document.getElementById('searchInput').value = '';
+            renderWargaData();
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode;
+            const btnTable = document.getElementById('btnViewTable');
+            const btnGroup = document.getElementById('btnViewGroup');
+            if (mode === 'table') {
+                btnTable.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-800 shadow-sm';
+                btnGroup.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+            } else {
+                btnGroup.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-800 shadow-sm';
+                btnTable.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+            }
+            renderWargaData();
+        }
+
+        function getFilteredWarga() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            let filtered = wargaData.filter(w => {
+                const matchSearch = w.nama.toLowerCase().includes(query) ||
+                                    w.noKK.includes(query) ||
+                                    w.nik.includes(query);
+                let matchStatus = true;
+                if (statusFilter === 'Kepala Keluarga') matchStatus = w.status === 'Kepala Keluarga';
+                else if (statusFilter === 'Anggota') matchStatus = w.status !== 'Kepala Keluarga';
+                return matchSearch && matchStatus;
+            });
+
+            return filtered.sort((a, b) => {
+                if (a.noKK !== b.noKK) return a.noKK.localeCompare(b.noKK);
+                if (a.status === 'Kepala Keluarga') return -1;
+                if (b.status === 'Kepala Keluarga') return 1;
+                return a.nama.localeCompare(b.nama);
+            });
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'Kepala Keluarga') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <i data-lucide="crown" class="w-3 h-3"></i> Kepala Keluarga
+                </span>`;
+            }
+            return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">${status}</span>`;
+        }
+
+        function renderWargaData() {
+            const total = wargaData.length;
+            const totalKepala = wargaData.filter(w => w.status === 'Kepala Keluarga').length;
+            const totalAnggota = wargaData.filter(w => w.status !== 'Kepala Keluarga').length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-kk').textContent = totalKepala;
+            document.getElementById('stat-anggota').textContent = totalAnggota;
+
+            const query = document.getElementById('searchInput').value.trim();
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+
+            const filtered = getFilteredWarga();
+            const container = document.getElementById('wargaDataContainer');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                            <i data-lucide="search-x" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-base font-semibold text-slate-800">Tidak ada data warga ditemukan</h3>
+                        <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau tambah data warga baru.</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            if (viewMode === 'table') {
+                const rows = filtered.map((w, index) => `
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">${index + 1}</td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">${escapeHtml(w.nama)}</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">${w.noKK}</td>
+                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">${w.nik}</td>
+                        <td class="px-5 py-3.5">${getStatusBadge(w.status)}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openWargaModal('${w.id}')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="askDelete('warga', '${w.id}', '${escapeHtml(w.nama)}')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>`).join('');
+
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                        <th class="px-5 py-3.5 w-12">No</th>
+                                        <th class="px-5 py-3.5">Nama Lengkap</th>
+                                        <th class="px-5 py-3.5">Nomor KK</th>
+                                        <th class="px-5 py-3.5">NIK</th>
+                                        <th class="px-5 py-3.5">Status Keluarga</th>
+                                        <th class="px-5 py-3.5 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">${rows}</tbody>
+                            </table>
+                        </div>
+                        <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+                            Menampilkan <strong>${filtered.length}</strong> data warga
+                        </div>
+                    </div>`;
+            } else {
+                const groups = {};
+                filtered.forEach(w => {
+                    if (!groups[w.noKK]) groups[w.noKK] = [];
+                    groups[w.noKK].push(w);
+                });
+
+                let html = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">`;
+                for (const [noKK, members] of Object.entries(groups)) {
+                    const kepala = members.find(m => m.status === 'Kepala Keluarga');
+                    const titleName = kepala ? kepala.nama : 'Keluarga (Kepala belum terdata)';
+                    const memberRows = members.map(w => `
+                        <div class="flex items-center justify-between py-2.5 border-b border-slate-100 last:border-0">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-medium text-sm text-slate-800">${escapeHtml(w.nama)}</span>
+                                    ${w.status === 'Kepala Keluarga' ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+                                </div>
+                                <div class="text-xs text-slate-500 font-mono mt-0.5">NIK: ${w.nik} • <span class="font-sans text-slate-600 font-medium">${w.status}</span></div>
+                            </div>
+                            <div class="flex items-center">
+                                <button onclick="openWargaModal('${w.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button onclick="askDelete('warga', '${w.id}', '${escapeHtml(w.nama)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                        </div>`).join('');
+
+                    html += `
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                            <div class="bg-emerald-50/70 px-5 py-3.5 border-b border-emerald-100 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider font-mono">KK: ${noKK}</p>
+                                    <h3 class="font-bold text-slate-800 text-sm mt-0.5">Keluarga ${escapeHtml(titleName)}</h3>
+                                </div>
+                                <span class="bg-white text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-200 shadow-sm">${members.length} Jiwa</span>
+                            </div>
+                            <div class="px-5 py-2 flex-grow">${memberRows}</div>
+                        </div>`;
+                }
+                html += `</div>`;
+                container.innerHTML = html;
+            }
+            lucide.createIcons();
+        }
+
+        function openWargaModal(id = null) {
+            document.getElementById('wargaForm').reset();
+            document.getElementById('wargaEditId').value = '';
+            document.getElementById('wargaFormError').classList.add('hidden');
+            const title = document.getElementById('wargaModalTitle');
+
+            if (id) {
+                const w = wargaData.find(item => item.id === id);
+                if (!w) return;
+                title.innerHTML = `<i data-lucide="pencil" class="w-5 h-5"></i> Edit Data Warga`;
+                document.getElementById('wargaEditId').value = w.id;
+                document.getElementById('nama').value = w.nama;
+                document.getElementById('noKK').value = w.noKK;
+                document.getElementById('nik').value = w.nik;
+                document.getElementById('status').value = w.status;
+            } else {
+                title.innerHTML = `<i data-lucide="user-plus" class="w-5 h-5"></i> Tambah Data Warga`;
+            }
+
+            updateCounter('noKK', 'kkCount');
+            updateCounter('nik', 'nikCount');
+            document.getElementById('wargaModal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('nama').focus(), 100);
+        }
+
+        function closeWargaModal() { document.getElementById('wargaModal').classList.add('hidden'); }
+
+        function saveWarga(e) {
+            e.preventDefault();
+            const id = document.getElementById('wargaEditId').value;
+            const nama = document.getElementById('nama').value.trim();
+            const noKK = document.getElementById('noKK').value.trim();
+            const nik = document.getElementById('nik').value.trim();
+            const status = document.getElementById('status').value;
+            const errBox = document.getElementById('wargaFormError');
+            const errText = document.getElementById('wargaFormErrorText');
+
+            if (noKK.length !== 16 || nik.length !== 16) {
+                errText.textContent = 'Nomor KK dan NIK harus terdiri dari tepat 16 digit angka.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const dup = wargaData.find(w => w.nik === nik && w.id !== id);
+            if (dup) {
+                errText.textContent = `NIK sudah terdaftar atas nama ${dup.nama}.`;
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (id) {
+                const idx = wargaData.findIndex(w => w.id === id);
+                if (idx !== -1) wargaData[idx] = { id, nama, noKK, nik, status };
+                showToast('Data warga berhasil diperbarui');
+            } else {
+                wargaData.push({ id: 'w' + Date.now(), nama, noKK, nik, status });
+                showToast('Data warga baru berhasil ditambahkan');
+            }
+            saveWargaStorage();
+            closeWargaModal();
+            renderWargaData();
+        }
+
+        // ==================== LOGIKA MENU 2: CATATAN KAS RT ====================
+        function clearSearchKas() {
+            document.getElementById('kasSearchInput').value = '';
+            renderKasData();
+        }
+
+        function resetKasMonth() {
+            document.getElementById('kasMonthFilter').value = '';
+            renderKasData();
+        }
+
+        function getFilteredKas() {
+            const query = document.getElementById('kasSearchInput').value.trim().toLowerCase();
+            const jenisFilter = document.getElementById('kasJenisFilter').value;
+            const monthFilter = document.getElementById('kasMonthFilter').value; // YYYY-MM
+
+            return kasData.filter(k => {
+                const matchSearch = k.keterangan.toLowerCase().includes(query) || k.kategori.toLowerCase().includes(query);
+                const matchJenis = jenisFilter === 'ALL' || k.jenis === jenisFilter;
+                const matchMonth = !monthFilter || k.tanggal.startsWith(monthFilter);
+                return matchSearch && matchJenis && matchMonth;
+            }).sort((a, b) => a.tanggal.localeCompare(b.tanggal)); // urut kronologis
+        }
+
+        function renderKasData() {
+            // Hitung statistik keseluruhan
+            let totalMasuk = 0, totalKeluar = 0, cMasuk = 0, cKeluar = 0;
+            kasData.forEach(k => {
+                if (k.jenis === 'Pemasukan') { totalMasuk += Number(k.nominal); cMasuk++; }
+                else { totalKeluar += Number(k.nominal); cKeluar++; }
+            });
+            const saldo = totalMasuk - totalKeluar;
+
+            document.getElementById('kas-saldo').textContent = formatRupiah(saldo);
+            document.getElementById('kas-masuk').textContent = formatRupiah(totalMasuk);
+            document.getElementById('kas-masuk-count').textContent = `${cMasuk} transaksi masuk`;
+            document.getElementById('kas-keluar').textContent = formatRupiah(totalKeluar);
+            document.getElementById('kas-keluar-count').textContent = `${cKeluar} transaksi keluar`;
+
+            const query = document.getElementById('kasSearchInput').value.trim();
+            document.getElementById('clearKasSearchBtn').classList.toggle('hidden', query.length === 0);
+
+            const filtered = getFilteredKas();
+            const container = document.getElementById('kasDataContainer');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                            <i data-lucide="receipt" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-base font-semibold text-slate-800">Belum ada transaksi kas ditemukan</h3>
+                        <p class="text-sm text-slate-500 mt-1">Klik "Catat Transaksi" untuk mulai membukukan kas RT.</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            let saldoBerjalan = 0;
+            const rows = filtered.map(k => {
+                const nom = Number(k.nominal);
+                if (k.jenis === 'Pemasukan') saldoBerjalan += nom;
+                else saldoBerjalan -= nom;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">${formatTanggalIndo(k.tanggal)}</td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                ${escapeHtml(k.kategori)}
+                            </span>
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-medium text-slate-800">${escapeHtml(k.keterangan)}</td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-emerald-600 text-right whitespace-nowrap">
+                            ${k.jenis === 'Pemasukan' ? formatRupiah(nom) : '-'}
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-semibold text-rose-600 text-right whitespace-nowrap">
+                            ${k.jenis === 'Pengeluaran' ? formatRupiah(nom) : '-'}
+                        </td>
+                        <td class="px-5 py-3.5 text-sm font-bold text-slate-800 text-right whitespace-nowrap">
+                            ${formatRupiah(saldoBerjalan)}
+                        </td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button onclick="openKasModal('${k.id}')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="askDelete('kas', '${k.id}', '${escapeHtml(k.keterangan)}')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                    <th class="px-5 py-3.5">Tanggal</th>
+                                    <th class="px-5 py-3.5">Kategori</th>
+                                    <th class="px-5 py-3.5">Keterangan</th>
+                                    <th class="px-5 py-3.5 text-right">Pemasukan</th>
+                                    <th class="px-5 py-3.5 text-right">Pengeluaran</th>
+                                    <th class="px-5 py-3.5 text-right">Saldo Berjalan</th>
+                                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">${rows}</tbody>
+                        </table>
+                    </div>
+                    <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+                        Menampilkan <strong>${filtered.length}</strong> transaksi
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function openKasModal(id = null) {
+            document.getElementById('kasForm').reset();
+            document.getElementById('kasEditId').value = '';
+            const title = document.getElementById('kasModalTitle');
+
+            if (id) {
+                const k = kasData.find(item => item.id === id);
+                if (!k) return;
+                title.innerHTML = `<i data-lucide="pencil" class="w-5 h-5"></i> Edit Transaksi Kas`;
+                document.getElementById('kasEditId').value = k.id;
+                document.getElementById('kasTanggal').value = k.tanggal;
+                document.getElementById('kasJenis').value = k.jenis;
+                document.getElementById('kasKategori').value = k.kategori;
+                document.getElementById('kasKeterangan').value = k.keterangan;
+                document.getElementById('kasNominal').value = k.nominal;
+            } else {
+                title.innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5"></i> Catat Transaksi Kas`;
+                document.getElementById('kasTanggal').value = new Date().toISOString().slice(0, 10);
+            }
+            document.getElementById('kasModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeKasModal() { document.getElementById('kasModal').classList.add('hidden'); }
+
+        function saveKas(e) {
+            e.preventDefault();
+            const id = document.getElementById('kasEditId').value;
+            const tanggal = document.getElementById('kasTanggal').value;
+            const jenis = document.getElementById('kasJenis').value;
+            const kategori = document.getElementById('kasKategori').value;
+            const keterangan = document.getElementById('kasKeterangan').value.trim();
+            const nominal = parseInt(document.getElementById('kasNominal').value, 10);
+
+            if (id) {
+                const idx = kasData.findIndex(k => k.id === id);
+                if (idx !== -1) kasData[idx] = { id, tanggal, jenis, kategori, keterangan, nominal };
+                showToast('Transaksi kas berhasil diperbarui');
+            } else {
+                kasData.push({ id: 'k' + Date.now(), tanggal, jenis, kategori, keterangan, nominal });
+                showToast('Transaksi kas baru berhasil dicatat');
+            }
+            saveKasStorage();
+            closeKasModal();
+            renderKasData();
+        }
+
+        // ==================== MODAL PREVIEW & EXPORT (WARGA & KAS) ====================
+        function openPreviewWargaModal() {
+            previewMode = 'warga';
+            document.getElementById('previewModalTitle').innerHTML = `<i data-lucide="file-search" class="w-5 h-5 text-emerald-400"></i> Preview Export Data Warga RT`;
+            document.getElementById('previewWargaControls').classList.remove('hidden');
+            document.getElementById('previewKasControls').classList.add('hidden');
+            document.getElementById('previewWargaFilter').value = 'ALL';
+            renderPreviewWargaContent();
+            document.getElementById('previewModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function getWargaDataForPreview() {
+            const filter = document.getElementById('previewWargaFilter').value;
+            let data = [];
+            if (filter === 'ALL') data = [...wargaData];
+            else if (filter === 'KK') data = wargaData.filter(w => w.status === 'Kepala Keluarga');
+            else if (filter === 'ANGGOTA') data = wargaData.filter(w => w.status !== 'Kepala Keluarga');
+            else if (filter === 'CURRENT') data = getFilteredWarga();
+
+            return data.sort((a, b) => {
+                if (a.noKK !== b.noKK) return a.noKK.localeCompare(b.noKK);
+                if (a.status === 'Kepala Keluarga') return -1;
+                if (b.status === 'Kepala Keluarga') return 1;
+                return a.nama.localeCompare(b.nama);
+            });
+        }
+
+        function renderPreviewWargaContent() {
+            const data = getWargaDataForPreview();
+            const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            document.getElementById('previewMetaInfo').textContent = `Total: ${data.length} baris data • Tanggal: ${today}`;
+
+            const rows = data.map((w, idx) => `
+                <tr class="border-b border-slate-200 text-xs">
+                    <td class="px-3 py-2 text-center text-slate-500">${idx + 1}</td>
+                    <td class="px-3 py-2 font-medium text-slate-800">${escapeHtml(w.nama)}</td>
+                    <td class="px-3 py-2 font-mono text-slate-700">${w.noKK}</td>
+                    <td class="px-3 py-2 font-mono text-slate-700">${w.nik}</td>
+                    <td class="px-3 py-2 text-slate-700">${w.status}</td>
+                </tr>`).join('');
+
+            document.getElementById('printArea').innerHTML = `
+                <div class="mb-4 pb-3 border-b-2 border-emerald-800 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 uppercase">Daftar Pendataan Warga ${escapeHtml(identitasRT.rtRw)}</h2>
+                        <p class="text-xs text-slate-600">${escapeHtml(getWilayahLengkap())}</p>
+                        ${identitasRT.kontak ? `<p class="text-xs text-slate-500 mt-0.5">Kontak/WA: ${escapeHtml(identitasRT.kontak)}</p>` : ''}
+                    </div>
+                    <div class="text-right text-xs text-slate-600">
+                        <p>Tanggal Ekspor: <strong>${today}</strong></p>
+                        <p>Jumlah Data: <strong>${data.length} Jiwa</strong></p>
+                    </div>
+                </div>
+                <table class="w-full border-collapse border border-slate-200 text-left">
+                    <thead>
+                        <tr class="bg-slate-100 text-xs font-bold text-slate-700 border-b border-slate-300">
+                            <th class="px-3 py-2.5 text-center w-10">No</th>
+                            <th class="px-3 py-2.5">Nama Lengkap</th>
+                            <th class="px-3 py-2.5">Nomor KK</th>
+                            <th class="px-3 py-2.5">NIK</th>
+                            <th class="px-3 py-2.5">Status Keluarga</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.length ? rows : '<tr><td colspan="5" class="text-center py-6 text-xs text-slate-400">Tidak ada data untuk filter ini</td></tr>'}
+                    </tbody>
+                </table>
+                <div class="mt-8 flex justify-end text-xs text-slate-700">
+                    <div class="text-center w-56">
+                        <p>${escapeHtml(identitasRT.kota || '')}, ${today}</p>
+                        <p class="mt-1 font-medium">Ketua ${escapeHtml(identitasRT.rtRw)}</p>
+                        <div class="h-16"></div>
+                        <p class="font-bold underline">${escapeHtml(identitasRT.ketua || '___________________')}</p>
+                    </div>
+                </div>`;
+        }
+
+        function openPreviewKasModal() {
+            previewMode = 'kas';
+            document.getElementById('previewModalTitle').innerHTML = `<i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400"></i> Preview Laporan Catatan Kas RT`;
+            document.getElementById('previewWargaControls').classList.add('hidden');
+            document.getElementById('previewKasControls').classList.remove('hidden');
+            document.getElementById('previewKasFilter').value = 'ALL';
+            renderPreviewKasContent();
+            document.getElementById('previewModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function getKasDataForPreview() {
+            const filter = document.getElementById('previewKasFilter').value;
+            if (filter === 'CURRENT') return getFilteredKas();
+            return [...kasData].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+        }
+
+        function renderPreviewKasContent() {
+            const data = getKasDataForPreview();
+            const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            let tMasuk = 0, tKeluar = 0, running = 0;
+
+            const rows = data.map(k => {
+                const nom = Number(k.nominal);
+                if (k.jenis === 'Pemasukan') { tMasuk += nom; running += nom; }
+                else { tKeluar += nom; running -= nom; }
+
+                return `
+                    <tr class="border-b border-slate-200 text-xs">
+                        <td class="px-3 py-2 whitespace-nowrap text-slate-600">${formatTanggalIndo(k.tanggal)}</td>
+                        <td class="px-3 py-2 text-slate-700">${escapeHtml(k.kategori)}</td>
+                        <td class="px-3 py-2 font-medium text-slate-800">${escapeHtml(k.keterangan)}</td>
+                        <td class="px-3 py-2 text-right font-semibold text-emerald-700 whitespace-nowrap">${k.jenis === 'Pemasukan' ? formatRupiah(nom) : '-'}</td>
+                        <td class="px-3 py-2 text-right font-semibold text-rose-600 whitespace-nowrap">${k.jenis === 'Pengeluaran' ? formatRupiah(nom) : '-'}</td>
+                        <td class="px-3 py-2 text-right font-bold text-slate-800 whitespace-nowrap">${formatRupiah(running)}</td>
+                    </tr>`;
+            }).join('');
+
+            const saldoAkhir = tMasuk - tKeluar;
+            document.getElementById('previewKasMetaInfo').textContent = `Total: ${data.length} transaksi • Tanggal: ${today}`;
+
+            document.getElementById('printArea').innerHTML = `
+                <div class="mb-4 pb-3 border-b-2 border-emerald-800 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 uppercase">Laporan Catatan Kas ${escapeHtml(identitasRT.rtRw)}</h2>
+                        <p class="text-xs text-slate-600">${escapeHtml(getWilayahLengkap())}</p>
+                        ${identitasRT.kontak ? `<p class="text-xs text-slate-500 mt-0.5">Kontak/WA: ${escapeHtml(identitasRT.kontak)}</p>` : ''}
+                    </div>
+                    <div class="text-right text-xs text-slate-600">
+                        <p>Tanggal Cetak: <strong>${today}</strong></p>
+                        <p>Jumlah Transaksi: <strong>${data.length}</strong></p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-4 text-xs">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+                        <p class="text-emerald-700 font-medium">Total Pemasukan</p>
+                        <p class="text-base font-bold text-emerald-800 mt-0.5">${formatRupiah(tMasuk)}</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-lg p-3">
+                        <p class="text-rose-700 font-medium">Total Pengeluaran</p>
+                        <p class="text-base font-bold text-rose-800 mt-0.5">${formatRupiah(tKeluar)}</p>
+                    </div>
+                    <div class="bg-slate-800 text-white rounded-lg p-3">
+                        <p class="text-slate-300 font-medium">Saldo Akhir</p>
+                        <p class="text-base font-bold mt-0.5">${formatRupiah(saldoAkhir)}</p>
+                    </div>
+                </div>
+                <table class="w-full border-collapse border border-slate-200 text-left">
+                    <thead>
+                        <tr class="bg-slate-100 text-xs font-bold text-slate-700 border-b border-slate-300">
+                            <th class="px-3 py-2.5">Tanggal</th>
+                            <th class="px-3 py-2.5">Kategori</th>
+                            <th class="px-3 py-2.5">Keterangan</th>
+                            <th class="px-3 py-2.5 text-right">Pemasukan</th>
+                            <th class="px-3 py-2.5 text-right">Pengeluaran</th>
+                            <th class="px-3 py-2.5 text-right">Saldo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.length ? rows : '<tr><td colspan="6" class="text-center py-6 text-xs text-slate-400">Tidak ada transaksi untuk filter ini</td></tr>'}
+                    </tbody>
+                </table>
+                <div class="mt-8 flex justify-between text-xs text-slate-700 px-4">
+                    <div class="text-center w-56">
+                        <p>&nbsp;</p>
+                        <p class="mt-1 font-medium">Mengetahui, Ketua ${escapeHtml(identitasRT.rtRw)}</p>
+                        <div class="h-16"></div>
+                        <p class="font-bold underline">${escapeHtml(identitasRT.ketua || '___________________')}</p>
+                    </div>
+                    <div class="text-center w-56">
+                        <p>${escapeHtml(identitasRT.kota || '')}, ${today}</p>
+                        <p class="mt-1 font-medium">Bendahara ${escapeHtml(identitasRT.rtRw)}</p>
+                        <div class="h-16"></div>
+                        <p class="font-bold underline">${escapeHtml(identitasRT.bendahara || '___________________')}</p>
+                    </div>
+                </div>`;
+        }
+
+        function closePreviewModal() {
+            document.getElementById('previewModal').classList.add('hidden');
+        }
+
+        function executeCSVExport() {
+            const dateStr = new Date().toISOString().slice(0, 10);
+            let csvContent = '';
+            let filename = '';
+
+            if (previewMode === 'warga') {
+                const data = getWargaDataForPreview();
+                if (!data.length) { showToast('Tidak ada data warga untuk diekspor'); return; }
+                csvContent = "No,Nama Lengkap,Nomor KK,NIK,Status Keluarga\n";
+                data.forEach((w, idx) => {
+                    const safeNama = `"${w.nama.replace(/"/g, '""')}"`;
+                    csvContent += `${idx + 1},${safeNama},="${w.noKK}",="${w.nik}","${w.status}"\n`;
+                });
+                filename = `Data_Warga_RT_${dateStr}.csv`;
+            } else {
+                const data = getKasDataForPreview();
+                if (!data.length) { showToast('Tidak ada data kas untuk diekspor'); return; }
+                let running = 0;
+                csvContent = "No,Tanggal,Kategori,Keterangan,Pemasukan,Pengeluaran,Saldo Berjalan\n";
+                data.forEach((k, idx) => {
+                    const nom = Number(k.nominal);
+                    if (k.jenis === 'Pemasukan') running += nom; else running -= nom;
+                    const safeKet = `"${k.keterangan.replace(/"/g, '""')}"`;
+                    csvContent += `${idx + 1},${k.tanggal},"${k.kategori}",${safeKet},${k.jenis === 'Pemasukan' ? nom : 0},${k.jenis === 'Pengeluaran' ? nom : 0},${running}\n`;
+                });
+                filename = `Laporan_Kas_RT_${dateStr}.csv`;
+            }
+
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`File ${filename} berhasil diunduh`);
+        }
+
+        // ==================== HAPUS DATA (UMUM) ====================
+        function askDelete(type, id, label) {
+            deleteContext = { type, id };
+            document.getElementById('deleteTitle').textContent = type === 'warga' ? 'Hapus Data Warga?' : 'Hapus Transaksi Kas?';
+            document.getElementById('deleteText').textContent = `Anda yakin ingin menghapus "${label}" secara permanen?`;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            deleteContext = { type: null, id: null };
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+            if (deleteContext.type === 'warga') {
+                wargaData = wargaData.filter(w => w.id !== deleteContext.id);
+                saveWargaStorage();
+                renderWargaData();
+                showToast('Data warga telah dihapus');
+            } else if (deleteContext.type === 'kas') {
+                kasData = kasData.filter(k => k.id !== deleteContext.id);
+                saveKasStorage();
+                renderKasData();
+                showToast('Transaksi kas telah dihapus');
+            }
+            closeDeleteModal();
+        });
+
+        window.onload = init;
+    </script>
+
+</body></html>
