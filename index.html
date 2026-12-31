@@ -769,8 +769,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <title>SIPERAT - Sistem Informasi &amp; Manajemen RT Terpadu</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
     <!-- jsPDF & jsPDF-AutoTable untuk Export PDF Langsung -->
@@ -778,29 +778,69 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" crossorigin="anonymous"></script>
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 32%, #f0f9ff 68%, #f8fafc 100%);
+            background-attachment: fixed;
+        }
+        /* Glassmorphism utility classes */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+        }
+        .glass-card-hover {
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .glass-card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 36px rgba(16, 185, 129, 0.13);
+            border-color: rgba(255, 255, 255, 0.95);
         }
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f1f5f9;
+            background: rgba(241, 245, 249, 0.6);
         }
         ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
+            background: rgba(148, 163, 184, 0.6);
+            border-radius: 999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+            background: rgba(100, 116, 139, 0.8);
         }
         .fade-in {
-            animation: fadeIn 0.2s ease-out;
+            animation: fadeIn 0.25s ease-out;
         }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(4px); }
+            from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+        /* Animasi Accordion Halus */
+        .accordion-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+            opacity: 0;
+        }
+        .accordion-content.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .accordion-inner {
+            overflow: hidden;
+        }
+        /* Dekorasi orb ambient background */
+        .ambient-orb {
+            position: fixed;
+            border-radius: 9999px;
+            filter: blur(85px);
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.55;
         }
         /* Aturan cetak (Print / PDF) solid menggunakan #print-area di luar modal */
         #print-area {
@@ -840,148 +880,163 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             }
         }
     </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.bottom-5{bottom:1.25rem}.left-0{left:0px}.right-0{right:0px}.right-5{right:1.25rem}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-auto{margin-top:auto}.ml-1{margin-left:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-3{height:0.75rem}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-12{width:3rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-full{width:100%}.w-3{width:0.75rem}.max-w-5xl{max-width:64rem}.max-w-7xl{max-width:80rem}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.flex-grow{flex-grow:1}.border-collapse{border-collapse:collapse}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-t-lg{border-top-left-radius:0.5rem;border-top-right-radius:0.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-t{border-top-width:1px}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.border-emerald-600\/80{border-color:rgb(5 150 105 / 0.8)}.border-emerald-700\/80{border-color:rgb(4 120 87 / 0.8)}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-transparent{border-color:transparent}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-pink-200{--tw-border-opacity:1;border-color:rgb(251 207 232 / var(--tw-border-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-emerald-800{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.bg-emerald-900\/30{background-color:rgb(6 78 59 / 0.3)}.bg-emerald-900\/40{background-color:rgb(6 78 59 / 0.4)}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-100\/50{background-color:rgb(241 245 249 / 0.5)}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-pink-100{--tw-bg-opacity:1;background-color:rgb(252 231 243 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.from-emerald-800{--tw-gradient-from:#065f46 var(--tw-gradient-from-position);--tw-gradient-to:rgb(6 95 70 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-emerald-700{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-2{padding:0.5rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-20{padding-bottom:5rem}.pb-4{padding-bottom:1rem}.pl-10{padding-left:2.5rem}.pl-11{padding-left:2.75rem}.pl-3\.5{padding-left:0.875rem}.pr-10{padding-right:2.5rem}.pr-3{padding-right:0.75rem}.pr-3\.5{padding-right:0.875rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-pink-800{--tw-text-opacity:1;color:rgb(157 23 77 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.last\:border-0:last-child{border-width:0px}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-600:hover{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700\/40:hover{background-color:rgb(4 120 87 / 0.4)}.hover\:bg-emerald-700\/70:hover{background-color:rgb(4 120 87 / 0.7)}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50\/80:hover{background-color:rgb(248 250 252 / 0.8)}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:border-emerald-500:focus{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:my-8{margin-top:2rem;margin-bottom:2rem}.sm\:inline{display:inline}.sm\:w-auto{width:auto}.sm\:max-w-lg{max-width:32rem}.sm\:max-w-sm{max-width:24rem}.sm\:flex-none{flex:none}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-nowrap{flex-wrap:nowrap}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:p-0{padding:0px}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}@media (min-width: 768px){.md\:flex-row{flex-direction:row}}@media (min-width: 1024px){.lg\:px-8{padding-left:2rem;padding-right:2rem}}</style></head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.-left-20{left:-5rem}.-right-28{right:-7rem}.-top-20{top:-5rem}.bottom-10{bottom:2.5rem}.bottom-5{bottom:1.25rem}.left-0{left:0px}.left-1\/4{left:25%}.right-0{right:0px}.right-5{right:1.25rem}.top-0{top:0px}.top-1\/4{top:25%}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-auto{margin-top:auto}.ml-1{margin-left:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-12{height:3rem}.h-14{height:3.5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-80{height:20rem}.h-96{height:24rem}.h-\[28rem\]{height:28rem}.h-3{height:0.75rem}.h-8{height:2rem}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-12{width:3rem}.w-14{width:3.5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-6{width:1.5rem}.w-7{width:1.75rem}.w-80{width:20rem}.w-96{width:24rem}.w-\[28rem\]{width:28rem}.w-full{width:100%}.w-3{width:0.75rem}.w-8{width:2rem}.min-w-0{min-width:0px}.max-w-5xl{max-width:64rem}.max-w-7xl{max-width:80rem}.flex-1{flex:1 1 0%}.flex-shrink-0{flex-shrink:0}.flex-grow{flex-grow:1}.border-collapse{border-collapse:collapse}.translate-y-2{--tw-translate-y:0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-180{--tw-rotate:180deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-x-3{column-gap:0.75rem}.gap-y-0\.5{row-gap:0.125rem}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249 / var(--tw-divide-opacity, 1))}.self-end{align-self:flex-end}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-200\/80{border-color:rgb(253 230 138 / 0.8)}.border-indigo-200\/80{border-color:rgb(199 210 254 / 0.8)}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-white\/70{border-color:rgb(255 255 255 / 0.7)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-200\/70{border-color:rgb(167 243 208 / 0.7)}.border-rose-200\/80{border-color:rgb(254 205 211 / 0.8)}.border-sky-200\/80{border-color:rgb(186 230 253 / 0.8)}.border-slate-200\/60{border-color:rgb(226 232 240 / 0.6)}.border-white\/80{border-color:rgb(255 255 255 / 0.8)}.bg-amber-100\/80{background-color:rgb(254 243 199 / 0.8)}.bg-cyan-200\/70{background-color:rgb(165 243 252 / 0.7)}.bg-emerald-300\/60{background-color:rgb(110 231 183 / 0.6)}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.bg-emerald-800{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.bg-indigo-200\/50{background-color:rgb(199 210 254 / 0.5)}.bg-indigo-50\/90{background-color:rgb(238 242 255 / 0.9)}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-rose-100\/90{background-color:rgb(255 228 230 / 0.9)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-sky-100\/90{background-color:rgb(224 242 254 / 0.9)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-100\/50{background-color:rgb(241 245 249 / 0.5)}.bg-slate-100\/70{background-color:rgb(241 245 249 / 0.7)}.bg-slate-100\/80{background-color:rgb(241 245 249 / 0.8)}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/85{background-color:rgb(15 23 42 / 0.85)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/60{background-color:rgb(255 255 255 / 0.6)}.bg-white\/75{background-color:rgb(255 255 255 / 0.75)}.bg-white\/80{background-color:rgb(255 255 255 / 0.8)}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-100\/80{background-color:rgb(209 250 229 / 0.8)}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.bg-slate-50\/40{background-color:rgb(248 250 252 / 0.4)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 191 36 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-100{--tw-gradient-from:#d1fae5 var(--tw-gradient-from-position);--tw-gradient-to:rgb(209 250 229 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-500{--tw-gradient-from:#10b981 var(--tw-gradient-from-position);--tw-gradient-to:rgb(16 185 129 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-600{--tw-gradient-from:#059669 var(--tw-gradient-from-position);--tw-gradient-to:rgb(5 150 105 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-indigo-500{--tw-gradient-from:#6366f1 var(--tw-gradient-from-position);--tw-gradient-to:rgb(99 102 241 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-rose-100{--tw-gradient-from:#ffe4e6 var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 228 230 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgb(14 165 233 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-teal-600{--tw-gradient-to:rgb(13 148 136 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0d9488 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-cyan-600{--tw-gradient-to:#0891b2 var(--tw-gradient-to-position)}.to-cyan-700{--tw-gradient-to:#0e7490 var(--tw-gradient-to-position)}.to-orange-500{--tw-gradient-to:#f97316 var(--tw-gradient-to-position)}.to-pink-100{--tw-gradient-to:#fce7f3 var(--tw-gradient-to-position)}.to-teal-100{--tw-gradient-to:#ccfbf1 var(--tw-gradient-to-position)}.to-teal-600{--tw-gradient-to:#0d9488 var(--tw-gradient-to-position)}.to-violet-600{--tw-gradient-to:#7c3aed var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-2{padding:0.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-20{padding-bottom:5rem}.pb-4{padding-bottom:1rem}.pl-10{padding-left:2.5rem}.pl-11{padding-left:2.75rem}.pl-3\.5{padding-left:0.875rem}.pr-10{padding-right:2.5rem}.pr-3{padding-right:0.75rem}.pr-3\.5{padding-right:0.875rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.pb-5{padding-bottom:1.25rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-cyan-600{--tw-text-opacity:1;color:rgb(8 145 178 / var(--tw-text-opacity, 1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229 / var(--tw-text-opacity, 1))}.text-emerald-100\/90{color:rgb(209 250 229 / 0.9)}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_10px_35px_rgba\(15\2c 23\2c 42\2c 0\.08\)\]{--tw-shadow:0 10px 35px rgba(15,23,42,0.08);--tw-shadow-colored:0 10px 35px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-amber-500\/25{--tw-shadow-color:rgb(245 158 11 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-500\/25{--tw-shadow-color:rgb(16 185 129 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-600\/20{--tw-shadow-color:rgb(5 150 105 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-500\/25{--tw-shadow-color:rgb(99 102 241 / 0.25);--tw-shadow:var(--tw-shadow-colored)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-white\/40{--tw-ring-color:rgb(255 255 255 / 0.4)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur:blur(24px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.last\:border-0:last-child{border-width:0px}.hover\:-translate-y-0\.5:hover{--tw-translate-y:-0.125rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-amber-200\/80:hover{background-color:rgb(253 230 138 / 0.8)}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/60:hover{background-color:rgb(255 255 255 / 0.6)}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-100:hover{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50\/80:hover{background-color:rgb(248 250 252 / 0.8)}.hover\:bg-white\/50:hover{background-color:rgb(255 255 255 / 0.5)}.hover\:from-emerald-700:hover{--tw-gradient-from:#047857 var(--tw-gradient-from-position);--tw-gradient-to:rgb(4 120 87 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-cyan-700:hover{--tw-gradient-to:#0e7490 var(--tw-gradient-to-position)}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:shadow:hover{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.hover\:shadow-lg:hover{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:my-8{margin-top:2rem;margin-bottom:2rem}.sm\:inline-flex{display:inline-flex}.sm\:hidden{display:none}.sm\:w-auto{width:auto}.sm\:max-w-lg{max-width:32rem}.sm\:max-w-sm{max-width:24rem}.sm\:flex-none{flex:none}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-nowrap{flex-wrap:nowrap}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:self-center{align-self:center}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:p-0{padding:0px}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 1024px){.lg\:flex-row{flex-direction:row}.lg\:px-8{padding-left:2rem;padding-right:2rem}}</style></head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col relative overflow-x-hidden">
 
-    <!-- Header / Navbar & Navigasi Tab Utama -->
-    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30 no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
-                <div class="flex items-center gap-3">
-                    <div class="bg-emerald-700 p-2.5 rounded-xl border border-emerald-600 shadow-inner">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="building-2" aria-hidden="true" class="lucide lucide-building-2 w-6 h-6 text-emerald-100"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>
+    <!-- Dekorasi Ambient Mesh Orbs untuk Efek Glassmorphism -->
+    <div class="ambient-orb w-96 h-96 bg-emerald-300/60 -top-20 -left-20 no-print"></div>
+    <div class="ambient-orb w-[28rem] h-[28rem] bg-cyan-200/70 top-1/4 -right-28 no-print"></div>
+    <div class="ambient-orb w-80 h-80 bg-indigo-200/50 bottom-10 left-1/4 no-print"></div>
+
+    <!-- Header / Floating Sticky Glass Navbar -->
+    <div class="sticky top-0 z-30 pt-3 px-3 sm:px-6 lg:px-8 no-print">
+        <header class="max-w-7xl mx-auto rounded-2xl sm:rounded-3xl bg-white/75 backdrop-blur-xl border border-white/70 shadow-[0_10px_35px_rgba(15,23,42,0.08)] overflow-hidden">
+            <div class="px-4 sm:px-6 pt-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-600 p-2.5 rounded-2xl shadow-lg shadow-emerald-500/25 ring-1 ring-white/40">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="building-2" aria-hidden="true" class="lucide lucide-building-2 w-6 h-6 text-white"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg>
+                        </div>
+                        <div>
+                            <h1 id="headerTitleRT" class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-800 leading-tight">Manajemen RT 001 / RW 005</h1>
+                            <p id="headerSubtitleRT" class="text-xs text-slate-500 font-medium">Perumahan Griya Asri, Sinduadi, Mlati, Kabupaten Sleman</p>
+                        </div>
                     </div>
-                    <div>
-                        <h1 id="headerTitleRT" class="text-xl font-bold tracking-tight leading-tight">Manajemen RT 001 / RW 005</h1>
-                        <p id="headerSubtitleRT" class="text-xs text-emerald-200 font-medium">Perumahan Griya Asri, Sinduadi, Mlati, Kabupaten Sleman</p>
+
+                    <!-- Tombol Aksi Dinamis di Kanan Atas -->
+                    <div id="headerActionsWarga" class="items-center gap-2 flex-wrap hidden">
+                        <button onclick="openPreviewWargaModal()" class="flex items-center gap-2 bg-white/80 hover:bg-white text-slate-700 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-200/80 shadow-sm hover:shadow transition active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-search" aria-hidden="true" class="lucide lucide-file-search w-4 h-4 text-emerald-600"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><circle cx="11.5" cy="14.5" r="2.5"></circle><path d="M13.3 16.3 15 18"></path></svg>
+                            <span>Preview &amp; Export</span>
+                        </button>
+                        <button onclick="openWargaModal()" class="flex items-center gap-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-emerald-500/25 hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-plus" aria-hidden="true" class="lucide lucide-user-plus w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>
+                            <span>Tambah Warga</span>
+                        </button>
+                    </div>
+
+                    <div id="headerActionsKas" class="items-center gap-2 flex-wrap flex">
+                        <button onclick="openPreviewKasModal()" class="flex items-center gap-2 bg-white/80 hover:bg-white text-slate-700 text-sm font-semibold px-3.5 py-2.5 rounded-xl border border-slate-200/80 shadow-sm hover:shadow transition active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-spreadsheet" aria-hidden="true" class="lucide lucide-file-spreadsheet w-4 h-4 text-emerald-600"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M8 13h2"></path><path d="M14 13h2"></path><path d="M8 17h2"></path><path d="M14 17h2"></path></svg>
+                            <span>Preview &amp; Export Kas</span>
+                        </button>
+                        <button onclick="openKasModal()" class="flex items-center gap-2 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-700 hover:to-cyan-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-emerald-500/25 hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus-circle" aria-hidden="true" class="lucide lucide-plus-circle w-4 h-4"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>
+                            <span>Catat Transaksi</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Tombol Aksi Dinamis di Kanan Atas (Disesuaikan via JS per tab) -->
-                <div id="headerActionsWarga" class="items-center gap-2 flex">
-                    <button onclick="openPreviewWargaModal()" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium px-3.5 py-2.5 rounded-xl border border-emerald-600 transition shadow-sm active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-search" aria-hidden="true" class="lucide lucide-file-search w-4 h-4"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><circle cx="11.5" cy="14.5" r="2.5"></circle><path d="M13.3 16.3 15 18"></path></svg>
-                        <span>Preview &amp; Export</span>
-                    </button>
-                    <button onclick="openWargaModal()" class="flex items-center gap-2 bg-white hover:bg-emerald-50 text-emerald-800 text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-plus" aria-hidden="true" class="lucide lucide-user-plus w-4 h-4"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>
-                        <span>Tambah Warga</span>
-                    </button>
-                </div>
-
-                <div id="headerActionsKas" class="items-center gap-2 hidden">
-                    <button onclick="openPreviewKasModal()" class="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium px-3.5 py-2.5 rounded-xl border border-emerald-600 transition shadow-sm active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-spreadsheet" aria-hidden="true" class="lucide lucide-file-spreadsheet w-4 h-4"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M8 13h2"></path><path d="M14 13h2"></path><path d="M8 17h2"></path><path d="M14 17h2"></path></svg>
-                        <span>Preview &amp; Export Kas</span>
-                    </button>
-                    <button onclick="openKasModal()" class="flex items-center gap-2 bg-white hover:bg-emerald-50 text-emerald-800 text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm active:scale-95">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus-circle" aria-hidden="true" class="lucide lucide-plus-circle w-4 h-4"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>
-                        <span>Catat Transaksi</span>
-                    </button>
-                </div>
+                <!-- Navigasi Tab Terpisah -->
+                <nav class="flex items-center justify-between gap-2 border-t border-slate-200/70 py-2 overflow-x-auto">
+                    <div class="flex gap-1.5 bg-slate-100/70 p-1 rounded-xl border border-white/70">
+                        <button id="tabBtnWarga" onclick="switchTab('warga')" class="flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition whitespace-nowrap">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-4 h-4"><path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1"></path><path d="M22 16v-1a3 3 0 0 0-3-3h-4"></path><circle cx="16" cy="5" r="3"></circle><circle cx="8" cy="11" r="3"></circle></svg>
+                            <span>Data Warga</span>
+                        </button>
+                        <button id="tabBtnKas" onclick="switchTab('kas')" class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition whitespace-nowrap">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet" aria-hidden="true" class="lucide lucide-wallet w-4 h-4"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
+                            <span>Catatan Kas RT</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openIdentitasModal()" title="Edit Identitas &amp; Pengurus RT" class="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-100/80 hover:bg-amber-200/80 border border-amber-200/80 rounded-xl transition active:scale-95 whitespace-nowrap shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" aria-hidden="true" class="lucide lucide-settings w-4 h-4"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <span>Identitas RT</span>
+                        </button>
+                        <button onclick="downloadIndexHtml()" title="Unduh seluruh aplikasi sebagai file index.html" class="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white/80 hover:bg-white border border-slate-200/80 rounded-xl transition active:scale-95 whitespace-nowrap shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code-2" aria-hidden="true" class="lucide lucide-file-code-2 w-4 h-4 text-cyan-600"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>
+                            <span>Download index.html</span>
+                        </button>
+                    </div>
+                </nav>
             </div>
-
-            <!-- Navigasi Tab Terpisah -->
-            <nav class="flex items-center justify-between gap-2 border-t border-emerald-700/80 pt-1 overflow-x-auto">
-                <div class="flex gap-2">
-                    <button id="tabBtnWarga" onclick="switchTab('warga')" class="flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 border-white text-white transition rounded-t-lg bg-emerald-900/30">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-4 h-4"><path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1"></path><path d="M22 16v-1a3 3 0 0 0-3-3h-4"></path><circle cx="16" cy="5" r="3"></circle><circle cx="8" cy="11" r="3"></circle></svg>
-                        <span>Data Warga</span>
-                    </button>
-                    <button id="tabBtnKas" onclick="switchTab('kas')" class="flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white hover:bg-emerald-700/40 transition rounded-t-lg">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet" aria-hidden="true" class="lucide lucide-wallet w-4 h-4"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
-                        <span>Catatan Kas RT</span>
-                    </button>
-                </div>
-                <div class="flex items-center gap-2 mb-1">
-                    <button onclick="openIdentitasModal()" title="Edit Identitas &amp; Pengurus RT" class="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-100 hover:text-white bg-emerald-900/40 hover:bg-emerald-700/70 border border-emerald-600/80 rounded-lg transition active:scale-95 whitespace-nowrap">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" aria-hidden="true" class="lucide lucide-settings w-4 h-4"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                        <span>Identitas RT</span>
-                    </button>
-                    <button onclick="downloadIndexHtml()" title="Unduh seluruh aplikasi sebagai file index.html" class="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-100 hover:text-white bg-emerald-900/40 hover:bg-emerald-700/70 border border-emerald-600/80 rounded-lg transition active:scale-95 whitespace-nowrap">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code-2" aria-hidden="true" class="lucide lucide-file-code-2 w-4 h-4"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>
-                        <span>Download index.html</span>
-                    </button>
-                </div>
-            </nav>
-        </div>
-    </header>
+        </header>
+    </div>
 
     <!-- Main Content -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 no-print">
 
         <!-- ==================== MENU 1: DATA WARGA ==================== -->
-        <div id="sectionWarga" class="space-y-6 fade-in">
+        <div id="sectionWarga" class="space-y-6 fade-in hidden">
             <!-- Ringkasan Statistik Warga -->
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div class="glass-panel glass-card-hover rounded-3xl p-5 flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">Total Warga</p>
-                        <h2 id="stat-total" class="text-3xl font-bold text-slate-800 mt-1">5</h2>
-                        <p id="stat-gender" class="text-xs text-slate-500 mt-1 font-medium">L: 3 • P: 2</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Warga</p>
+                        <h2 id="stat-total" class="text-3xl font-extrabold text-slate-800 mt-1">8</h2>
+                        <div id="stat-gender" class="flex items-center gap-2 mt-1.5 text-xs font-semibold">
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100/90 text-sky-700">L: 4</span>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-100/90 text-rose-700">P: 4</span></div>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-6 h-6"><path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1"></path><path d="M22 16v-1a3 3 0 0 0-3-3h-4"></path><circle cx="16" cy="5" r="3"></circle><circle cx="8" cy="11" r="3"></circle></svg>
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-7 h-7"><path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1"></path><path d="M22 16v-1a3 3 0 0 0-3-3h-4"></path><circle cx="16" cy="5" r="3"></circle><circle cx="8" cy="11" r="3"></circle></svg>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div class="glass-panel glass-card-hover rounded-3xl p-5 flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">Total Kepala Keluarga</p>
-                        <h2 id="stat-kk" class="text-3xl font-bold text-emerald-700 mt-1">2</h2>
-                        <p class="text-xs text-slate-400 mt-1">Kepala keluarga aktif</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kepala Keluarga</p>
+                        <h2 id="stat-kk" class="text-3xl font-extrabold text-indigo-700 mt-1">3</h2>
+                        <p class="text-xs text-slate-500 mt-1.5 font-medium">Klik kartu untuk detail</p>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" aria-hidden="true" class="lucide lucide-shield-check w-6 h-6"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="shield-check" aria-hidden="true" class="lucide lucide-shield-check w-7 h-7"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div class="glass-panel glass-card-hover rounded-3xl p-5 flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">Total Anggota</p>
-                        <h2 id="stat-anggota" class="text-3xl font-bold text-slate-800 mt-1">3</h2>
-                        <p class="text-xs text-slate-400 mt-1">Istri, anak, famili lain</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Anggota</p>
+                        <h2 id="stat-anggota" class="text-3xl font-extrabold text-amber-600 mt-1">5</h2>
+                        <p class="text-xs text-slate-500 mt-1.5 font-medium">Istri, anak, famili lain</p>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-check" aria-hidden="true" class="lucide lucide-user-check w-6 h-6"><path d="m16 11 2 2 4-4"></path><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/25">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-check" aria-hidden="true" class="lucide lucide-user-check w-7 h-7"><path d="m16 11 2 2 4-4"></path><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
                     </div>
                 </div>
             </section>
 
             <!-- Kontrol Pencarian & Filter Warga -->
-            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                <div class="flex flex-col md:flex-row gap-3">
+            <section class="glass-panel rounded-3xl p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row gap-3">
                     <div class="relative flex-grow">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-5 h-5 text-slate-400"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
                         </div>
-                        <input type="text" id="searchInput" oninput="renderWargaData()" placeholder="Cari Nama Lengkap, No. KK, atau NIK..." class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                        <input type="text" id="searchInput" oninput="renderWargaData()" placeholder="Cari Nama, No. KK, NIK, atau Tempat Lahir..." class="w-full pl-10 pr-10 py-2.5 bg-white/80 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition shadow-inner">
                         <button id="clearSearchBtn" onclick="clearSearchWarga()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
                         </button>
                     </div>
 
-                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                        <select id="genderFilter" onchange="renderWargaData()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <select id="genderFilter" onchange="renderWargaData()" class="px-3.5 py-2.5 bg-white/80 border border-slate-200/80 rounded-2xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="ALL">Semua L/P</option>
                             <option value="L">Laki-laki (L)</option>
                             <option value="P">Perempuan (P)</option>
                         </select>
 
-                        <select id="statusFilter" onchange="renderWargaData()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <select id="statusFilter" onchange="renderWargaData()" class="px-3.5 py-2.5 bg-white/80 border border-slate-200/80 rounded-2xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="ALL">Semua Status</option>
                             <option value="Kepala Keluarga">Kepala Keluarga</option>
                             <option value="Anggota">Semua Anggota</option>
                         </select>
 
-                        <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-                            <button id="btnViewTable" onclick="setViewMode('table')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-800 shadow-sm">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list" aria-hidden="true" class="lucide lucide-list w-4 h-4"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg>
-                                <span class="hidden sm:inline">Tabel</span>
-                            </button>
-                            <button id="btnViewGroup" onclick="setViewMode('group')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+                        <!-- Tombol Buka/Tutup Semua (muncul di mode Grup KK) -->
+                        <button id="btnToggleAllKK" onclick="toggleAllKK()" class="flex items-center gap-1.5 px-3 py-2.5 bg-indigo-50/90 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 rounded-2xl text-xs font-semibold transition whitespace-nowrap shadow-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevrons-down" aria-hidden="true" class="lucide lucide-chevrons-down w-4 h-4"><path d="m7 6 5 5 5-5"></path><path d="m7 13 5 5 5-5"></path></svg>
+                            <span id="btnToggleAllKKText">Buka Semua</span>
+                        </button>
+
+                        <div class="flex bg-slate-100/80 p-1 rounded-2xl border border-white/70 shadow-inner">
+                            <button id="btnViewGroup" onclick="setViewMode('group')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-white text-emerald-700 shadow-sm whitespace-nowrap">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="layers" aria-hidden="true" class="lucide lucide-layers w-4 h-4"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
-                                <span class="hidden sm:inline">Grup KK</span>
+                                <span>Grup KK</span>
+                            </button>
+                            <button id="btnViewTable" onclick="setViewMode('table')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="list" aria-hidden="true" class="lucide lucide-list w-4 h-4"><path d="M3 5h.01"></path><path d="M3 12h.01"></path><path d="M3 19h.01"></path><path d="M8 5h13"></path><path d="M8 12h13"></path><path d="M8 19h13"></path></svg>
+                                <span>Tabel Lengkap</span>
                             </button>
                         </div>
                     </div>
@@ -989,173 +1044,406 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             </section>
 
             <!-- Area Daftar Warga -->
-            <section id="wargaDataContainer">
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                        <th class="px-5 py-3.5 w-12">No</th>
-                                        <th class="px-5 py-3.5">Nama Lengkap</th>
-                                        <th class="px-4 py-3.5 text-center">L/P</th>
-                                        <th class="px-5 py-3.5">TTL</th>
-                                        <th class="px-5 py-3.5">Nomor KK</th>
-                                        <th class="px-5 py-3.5">NIK</th>
-                                        <th class="px-5 py-3.5">Status Keluarga</th>
-                                        <th class="px-5 py-3.5 text-right">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100">
-                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
-                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">1</td>
-                        <td class="px-5 py-3.5 font-semibold text-slate-800">Budi Santoso</td>
-                        <td class="px-4 py-3.5 text-center"><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200" title="Laki-laki">L</span></td>
-                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">Sleman, 15 Agu 1980</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011205120001</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011508800002</td>
-                        <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <section id="wargaDataContainer"><div class="space-y-3.5">
+                        <div class="glass-panel glass-card-hover rounded-3xl overflow-hidden">
+                            <!-- Header Kartu: Hanya Kepala Keluarga (Bisa Diklik untuk Expand) -->
+                            <button type="button" onclick="toggleKKCard('3404011205120001')" class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-white/50 transition focus:outline-none">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-extrabold text-sm flex items-center justify-center shadow-md flex-shrink-0">
+                                        BS
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="font-bold text-slate-800 text-base truncate">Budi Santoso</h3>
+                                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100/80 text-emerald-700 border border-emerald-200/70">
+                                                Kepala Keluarga
+                                            </span>
+                                        </div>
+                                        <p class="text-xs font-mono text-slate-500 mt-0.5">No. KK: <span class="text-slate-700 font-semibold">3404011205120001</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2.5 flex-shrink-0">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-sm whitespace-nowrap">
+                                        3 Jiwa
+                                    </span>
+                                    <div class="w-8 h-8 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-center text-slate-500 shadow-sm">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" id="kk-chevron-3404011205120001" class="lucide lucide-chevron-down w-4 h-4 transition-transform duration-300 rotate-180"><path d="m6 9 6 6 6-6"></path></svg>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <!-- Detail Anggota Keluarga (Muncul saat diklik) -->
+                            <div id="kk-panel-3404011205120001" class="accordion-content open">
+                                <div class="accordion-inner">
+                                    <div class="px-5 pb-5 pt-2 border-t border-slate-200/60 bg-slate-50/40 space-y-2.5">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Daftar Anggota Keluarga (3 Orang)</p>
+                                        
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-4 h-4"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Budi Santoso</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-3 h-3"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg> Kepala Keluarga
-                </span></td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <button onclick="openWargaModal('w1')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                </span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404011508800002</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Sleman, 15 Agu 1980</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w1')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w1', 'Budi Santoso')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    RP
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Rizky Pratama</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Anak</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404011011080003</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Sleman, 10 Nov 2008</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w3')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w3', 'Rizky Pratama')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    SA
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Siti Aminah</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200/80" title="Perempuan">P</span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404015203830001</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Yogyakarta, 12 Mar 1983</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w2')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w2', 'Siti Aminah')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-panel glass-card-hover rounded-3xl overflow-hidden">
+                            <!-- Header Kartu: Hanya Kepala Keluarga (Bisa Diklik untuk Expand) -->
+                            <button type="button" onclick="toggleKKCard('3404012008150004')" class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-white/50 transition focus:outline-none">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-extrabold text-sm flex items-center justify-center shadow-md flex-shrink-0">
+                                        HW
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="font-bold text-slate-800 text-base truncate">Hendra Wijaya</h3>
+                                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100/80 text-emerald-700 border border-emerald-200/70">
+                                                Kepala Keluarga
+                                            </span>
+                                        </div>
+                                        <p class="text-xs font-mono text-slate-500 mt-0.5">No. KK: <span class="text-slate-700 font-semibold">3404012008150004</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2.5 flex-shrink-0">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-sm whitespace-nowrap">
+                                        2 Jiwa
+                                    </span>
+                                    <div class="w-8 h-8 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-center text-slate-500 shadow-sm">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" id="kk-chevron-3404012008150004" class="lucide lucide-chevron-down w-4 h-4 transition-transform duration-300"><path d="m6 9 6 6 6-6"></path></svg>
+                                    </div>
+                                </div>
                             </button>
-                            <button onclick="askDelete('warga', 'w1', 'Budi Santoso')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
-                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">2</td>
-                        <td class="px-5 py-3.5 font-semibold text-slate-800">Rizky Pratama</td>
-                        <td class="px-4 py-3.5 text-center"><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200" title="Laki-laki">L</span></td>
-                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">Sleman, 10 Nov 2008</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011205120001</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011011080003</td>
-                        <td class="px-5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Anak</span></td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <button onclick="openWargaModal('w3')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
-                            </button>
-                            <button onclick="askDelete('warga', 'w3', 'Rizky Pratama')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
-                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">3</td>
-                        <td class="px-5 py-3.5 font-semibold text-slate-800">Siti Aminah</td>
-                        <td class="px-4 py-3.5 text-center"><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800 border border-pink-200" title="Perempuan">P</span></td>
-                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">Yogyakarta, 12 Mar 1983</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404011205120001</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404015203830001</td>
-                        <td class="px-5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span></td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <button onclick="openWargaModal('w2')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
-                            </button>
-                            <button onclick="askDelete('warga', 'w2', 'Siti Aminah')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
-                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">4</td>
-                        <td class="px-5 py-3.5 font-semibold text-slate-800">Hendra Wijaya</td>
-                        <td class="px-4 py-3.5 text-center"><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200" title="Laki-laki">L</span></td>
-                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">Bantul, 05 Apr 1978</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404012008150004</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404010504780001</td>
-                        <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+
+                            <!-- Detail Anggota Keluarga (Muncul saat diklik) -->
+                            <div id="kk-panel-3404012008150004" class="accordion-content ">
+                                <div class="accordion-inner">
+                                    <div class="px-5 pb-5 pt-2 border-t border-slate-200/60 bg-slate-50/40 space-y-2.5">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Daftar Anggota Keluarga (2 Orang)</p>
+                                        
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-4 h-4"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Hendra Wijaya</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-3 h-3"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg> Kepala Keluarga
-                </span></td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <button onclick="openWargaModal('w4')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
-                            </button>
-                            <button onclick="askDelete('warga', 'w4', 'Hendra Wijaya')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            </button>
-                        </td>
-                    </tr>
-                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
-                        <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">5</td>
-                        <td class="px-5 py-3.5 font-semibold text-slate-800">Dewi Lestari</td>
-                        <td class="px-4 py-3.5 text-center"><span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800 border border-pink-200" title="Perempuan">P</span></td>
-                        <td class="px-5 py-3.5 text-sm text-slate-600 whitespace-nowrap">Magelang, 08 Sep 1982</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404012008150004</td>
-                        <td class="px-5 py-3.5 font-mono text-sm text-slate-600">3404014809820002</td>
-                        <td class="px-5 py-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span></td>
-                        <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <button onclick="openWargaModal('w5')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
-                            </button>
-                            <button onclick="askDelete('warga', 'w5', 'Dewi Lestari')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            </button>
-                        </td>
-                    </tr></tbody>
-                            </table>
+                </span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404010504780001</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Bantul, 05 Apr 1978</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w4')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w4', 'Hendra Wijaya')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
                         </div>
-                        <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
-                            Menampilkan <strong>5</strong> data warga
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    DL
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Dewi Lestari</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200/80" title="Perempuan">P</span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404014809820002</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Magelang, 08 Sep 1982</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w5')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w5', 'Dewi Lestari')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
                         </div>
-                    </div></section>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-panel glass-card-hover rounded-3xl overflow-hidden">
+                            <!-- Header Kartu: Hanya Kepala Keluarga (Bisa Diklik untuk Expand) -->
+                            <button type="button" onclick="toggleKKCard('3404013001190007')" class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-white/50 transition focus:outline-none">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white font-extrabold text-sm flex items-center justify-center shadow-md flex-shrink-0">
+                                        AS
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="font-bold text-slate-800 text-base truncate">Agus Setiawan</h3>
+                                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100/80 text-emerald-700 border border-emerald-200/70">
+                                                Kepala Keluarga
+                                            </span>
+                                        </div>
+                                        <p class="text-xs font-mono text-slate-500 mt-0.5">No. KK: <span class="text-slate-700 font-semibold">3404013001190007</span></p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2.5 flex-shrink-0">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-sm whitespace-nowrap">
+                                        3 Jiwa
+                                    </span>
+                                    <div class="w-8 h-8 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-center text-slate-500 shadow-sm">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" id="kk-chevron-3404013001190007" class="lucide lucide-chevron-down w-4 h-4 transition-transform duration-300"><path d="m6 9 6 6 6-6"></path></svg>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <!-- Detail Anggota Keluarga (Muncul saat diklik) -->
+                            <div id="kk-panel-3404013001190007" class="accordion-content ">
+                                <div class="accordion-inner">
+                                    <div class="px-5 pb-5 pt-2 border-t border-slate-200/60 bg-slate-50/40 space-y-2.5">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Daftar Anggota Keluarga (3 Orang)</p>
+                                        
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-4 h-4"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Agus Setiawan</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="crown" aria-hidden="true" class="lucide lucide-crown w-3 h-3"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg> Kepala Keluarga
+                </span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404012001750005</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Kulon Progo, 20 Jan 1975</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w6')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w6', 'Agus Setiawan')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    NP
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Nadia Putri</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200/80" title="Perempuan">P</span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Anak</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404016802050008</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Yogyakarta, 28 Feb 2005</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w8')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w8', 'Nadia Putri')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    RM
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">Rina Marlina</span>
+                                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200/80" title="Perempuan">P</span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">Istri</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> 3404015406790006</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> Sleman, 14 Jun 1979</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('w7')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-3.5 h-3.5"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', 'w7', 'Rina Marlina')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
+                            </div>
+                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div></div></section>
         </div>
 
         <!-- ==================== MENU 2: CATATAN KAS RT ==================== -->
-        <div id="sectionKas" class="space-y-6 fade-in hidden">
+        <div id="sectionKas" class="space-y-6 fade-in">
             <!-- Kartu Statistik Keuangan -->
             <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-gradient-to-br from-emerald-800 to-emerald-700 rounded-2xl p-5 text-white shadow-md flex items-center justify-between">
+                <div class="bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 rounded-3xl p-5 text-white shadow-xl shadow-emerald-600/20 flex items-center justify-between border border-white/20 glass-card-hover">
                     <div>
-                        <p class="text-sm font-medium text-emerald-100">Total Saldo Kas Saat Ini</p>
-                        <h2 id="kas-saldo" class="text-2xl sm:text-3xl font-bold mt-1">Rp 615.000</h2>
-                        <p class="text-xs text-emerald-200 mt-1">Pemasukan dikurangi Pengeluaran</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Total Saldo Kas</p>
+                        <h2 id="kas-saldo" class="text-2xl sm:text-3xl font-extrabold mt-1">Rp 615.000</h2>
+                        <p class="text-xs text-emerald-100/90 mt-1.5">Pemasukan dikurangi Pengeluaran</p>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet" aria-hidden="true" class="lucide lucide-wallet w-6 h-6 text-white"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
+                    <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center border border-white/30">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wallet" aria-hidden="true" class="lucide lucide-wallet w-7 h-7 text-white"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div class="glass-panel glass-card-hover rounded-3xl p-5 flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">Total Pemasukan</p>
-                        <h2 id="kas-masuk" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">Rp 1.050.000</h2>
-                        <p id="kas-masuk-count" class="text-xs text-slate-400 mt-1">2 transaksi masuk</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pemasukan</p>
+                        <h2 id="kas-masuk" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">Rp 1.050.000</h2>
+                        <p id="kas-masuk-count" class="text-xs text-slate-500 mt-1.5 font-medium">2 transaksi masuk</p>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-up" aria-hidden="true" class="lucide lucide-trending-up w-6 h-6"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg>
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 text-emerald-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-up" aria-hidden="true" class="lucide lucide-trending-up w-7 h-7"><path d="M16 7h6v6"></path><path d="m22 7-8.5 8.5-5-5L2 17"></path></svg>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div class="glass-panel glass-card-hover rounded-3xl p-5 flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-slate-500">Total Pengeluaran</p>
-                        <h2 id="kas-keluar" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">Rp 435.000</h2>
-                        <p id="kas-keluar-count" class="text-xs text-slate-400 mt-1">2 transaksi keluar</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pengeluaran</p>
+                        <h2 id="kas-keluar" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">Rp 435.000</h2>
+                        <p id="kas-keluar-count" class="text-xs text-slate-500 mt-1.5 font-medium">2 transaksi keluar</p>
                     </div>
-                    <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-down" aria-hidden="true" class="lucide lucide-trending-down w-6 h-6"><path d="M16 17h6v-6"></path><path d="m22 17-8.5-8.5-5 5L2 7"></path></svg>
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-100 to-pink-100 text-rose-600 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-down" aria-hidden="true" class="lucide lucide-trending-down w-7 h-7"><path d="M16 17h6v-6"></path><path d="m22 17-8.5-8.5-5 5L2 7"></path></svg>
                     </div>
                 </div>
             </section>
 
             <!-- Kontrol Pencarian & Filter Kas -->
-            <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                <div class="flex flex-col md:flex-row gap-3">
+            <section class="glass-panel rounded-3xl p-4 sm:p-5">
+                <div class="flex flex-col lg:flex-row gap-3">
                     <div class="relative flex-grow">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-5 h-5 text-slate-400"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
                         </div>
-                        <input type="text" id="kasSearchInput" oninput="renderKasData()" placeholder="Cari keterangan atau kategori transaksi..." class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                        <input type="text" id="kasSearchInput" oninput="renderKasData()" placeholder="Cari keterangan atau kategori transaksi..." class="w-full pl-10 pr-10 py-2.5 bg-white/80 border border-slate-200/80 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition shadow-inner">
                         <button id="clearKasSearchBtn" onclick="clearSearchKas()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
                         </button>
                     </div>
 
-                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                        <select id="kasJenisFilter" onchange="renderKasData()" class="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <select id="kasJenisFilter" onchange="renderKasData()" class="px-3.5 py-2.5 bg-white/80 border border-slate-200/80 rounded-2xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                             <option value="ALL">Semua Jenis</option>
                             <option value="Pemasukan">Pemasukan</option>
                             <option value="Pengeluaran">Pengeluaran</option>
@@ -1302,7 +1590,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     </main>
 
     <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 mt-auto py-4 no-print">
+    <footer class="bg-white/60 backdrop-blur-md border-t border-white/70 mt-auto py-4 no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
             <p>© 2026 Manajemen RT Terpadu. Tersimpan otomatis di peramban Anda.</p>
             <p class="flex items-center gap-1">
@@ -1643,7 +1931,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0 no-print">
-        <div class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+        <div class="bg-slate-900/85 backdrop-blur-xl text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium border border-white/20">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check-circle-2" aria-hidden="true" class="lucide lucide-check-circle-2 w-4 h-4 text-emerald-400"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>
             <span id="toastMessage">Berhasil!</span>
         </div>
@@ -1659,7 +1947,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         let kasData = [];
         let identitasRT = {};
         let activeTab = 'warga'; // 'warga' atau 'kas'
-        let viewMode = 'table'; // 'table' atau 'group'
+        let viewMode = 'group'; // DEFAULT: 'group' (hanya Kepala Keluarga ringkas, klik untuk expand)
+        let expandedKKSet = new Set(); // menyimpan No. KK yang sedang dibuka
         let previewMode = 'warga'; // 'warga' atau 'kas'
         let deleteContext = { type: null, id: null };
 
@@ -1672,16 +1961,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             kota: 'Kabupaten Sleman',
             ketua: 'Budi Santoso',
             bendahara: 'Siti Aminah',
-            kontak: '0812-3456-7890'
+            kontak: ''
         };
 
-        // Data contoh awal Warga
+        // Data contoh awal Warga (3 KK lengkap untuk mendemonstrasikan efek accordion)
         const sampleWarga = [
             { id: 'w1', nama: 'Budi Santoso', tempatLahir: 'Sleman', tanggalLahir: '1980-08-15', jenisKelamin: 'L', noKK: '3404011205120001', nik: '3404011508800002', status: 'Kepala Keluarga' },
             { id: 'w2', nama: 'Siti Aminah', tempatLahir: 'Yogyakarta', tanggalLahir: '1983-03-12', jenisKelamin: 'P', noKK: '3404011205120001', nik: '3404015203830001', status: 'Istri' },
             { id: 'w3', nama: 'Rizky Pratama', tempatLahir: 'Sleman', tanggalLahir: '2008-11-10', jenisKelamin: 'L', noKK: '3404011205120001', nik: '3404011011080003', status: 'Anak' },
             { id: 'w4', nama: 'Hendra Wijaya', tempatLahir: 'Bantul', tanggalLahir: '1978-04-05', jenisKelamin: 'L', noKK: '3404012008150004', nik: '3404010504780001', status: 'Kepala Keluarga' },
-            { id: 'w5', nama: 'Dewi Lestari', tempatLahir: 'Magelang', tanggalLahir: '1982-09-08', jenisKelamin: 'P', noKK: '3404012008150004', nik: '3404014809820002', status: 'Istri' }
+            { id: 'w5', nama: 'Dewi Lestari', tempatLahir: 'Magelang', tanggalLahir: '1982-09-08', jenisKelamin: 'P', noKK: '3404012008150004', nik: '3404014809820002', status: 'Istri' },
+            { id: 'w6', nama: 'Agus Setiawan', tempatLahir: 'Kulon Progo', tanggalLahir: '1975-01-20', jenisKelamin: 'L', noKK: '3404013001190007', nik: '3404012001750005', status: 'Kepala Keluarga' },
+            { id: 'w7', nama: 'Rina Marlina', tempatLahir: 'Sleman', tanggalLahir: '1979-06-14', jenisKelamin: 'P', noKK: '3404013001190007', nik: '3404015406790006', status: 'Istri' },
+            { id: 'w8', nama: 'Nadia Putri', tempatLahir: 'Yogyakarta', tanggalLahir: '2005-02-28', jenisKelamin: 'P', noKK: '3404013001190007', nik: '3404016802050008', status: 'Anak' }
         ];
 
         // Data contoh awal Kas RT
@@ -1806,8 +2098,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 hdrKas.classList.add('hidden');
                 hdrKas.classList.remove('flex');
 
-                btnWarga.className = 'flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 border-white text-white transition rounded-t-lg bg-emerald-900/30';
-                btnKas.className = 'flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white hover:bg-emerald-700/40 transition rounded-t-lg';
+                btnWarga.className = 'flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition whitespace-nowrap';
+                btnKas.className = 'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition whitespace-nowrap';
             } else {
                 secWarga.classList.add('hidden');
                 secKas.classList.remove('hidden');
@@ -1816,8 +2108,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 hdrKas.classList.remove('hidden');
                 hdrKas.classList.add('flex');
 
-                btnKas.className = 'flex items-center gap-2 px-5 py-3 text-sm font-semibold border-b-2 border-white text-white transition rounded-t-lg bg-emerald-900/30';
-                btnWarga.className = 'flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 border-transparent text-emerald-200 hover:text-white hover:bg-emerald-700/40 transition rounded-t-lg';
+                btnKas.className = 'flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition whitespace-nowrap';
+                btnWarga.className = 'flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition whitespace-nowrap';
                 renderKasData();
             }
             lucide.createIcons();
@@ -1886,14 +2178,78 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             viewMode = mode;
             const btnTable = document.getElementById('btnViewTable');
             const btnGroup = document.getElementById('btnViewGroup');
+            const btnToggleAll = document.getElementById('btnToggleAllKK');
             if (mode === 'table') {
-                btnTable.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-800 shadow-sm';
-                btnGroup.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                btnTable.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-white text-emerald-700 shadow-sm whitespace-nowrap';
+                btnGroup.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-slate-900 whitespace-nowrap';
+                if (btnToggleAll) btnToggleAll.classList.add('hidden');
             } else {
-                btnGroup.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-emerald-800 shadow-sm';
-                btnTable.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+                btnGroup.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-white text-emerald-700 shadow-sm whitespace-nowrap';
+                btnTable.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-slate-900 whitespace-nowrap';
+                if (btnToggleAll) btnToggleAll.classList.remove('hidden');
             }
             renderWargaData();
+        }
+
+        function toggleKKCard(noKK) {
+            const panel = document.getElementById(`kk-panel-${noKK}`);
+            const chevron = document.getElementById(`kk-chevron-${noKK}`);
+            if (expandedKKSet.has(noKK)) {
+                expandedKKSet.delete(noKK);
+                if (panel) panel.classList.remove('open');
+                if (chevron) chevron.classList.remove('rotate-180');
+            } else {
+                expandedKKSet.add(noKK);
+                if (panel) panel.classList.add('open');
+                if (chevron) chevron.classList.add('rotate-180');
+            }
+            updateToggleAllButtonLabel();
+        }
+
+        function toggleAllKK() {
+            const filtered = getFilteredWarga();
+            const allKKs = [...new Set(filtered.map(w => w.noKK))];
+            const isAllExpanded = allKKs.length > 0 && allKKs.every(kk => expandedKKSet.has(kk));
+
+            if (isAllExpanded) {
+                expandedKKSet.clear();
+            } else {
+                allKKs.forEach(kk => expandedKKSet.add(kk));
+            }
+            renderWargaData();
+        }
+
+        function updateToggleAllButtonLabel() {
+            const btnText = document.getElementById('btnToggleAllKKText');
+            const btn = document.getElementById('btnToggleAllKK');
+            if (!btnText || !btn) return;
+            const filtered = getFilteredWarga();
+            const allKKs = [...new Set(filtered.map(w => w.noKK))];
+            const isAllExpanded = allKKs.length > 0 && allKKs.every(kk => expandedKKSet.has(kk));
+            btnText.textContent = isAllExpanded ? 'Tutup Semua' : 'Buka Semua';
+            const icon = btn.querySelector('i');
+            if (icon) {
+                icon.setAttribute('data-lucide', isAllExpanded ? 'chevrons-up' : 'chevrons-down');
+                lucide.createIcons();
+            }
+        }
+
+        function getInitials(name) {
+            if (!name) return 'KK';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+
+        function getAvatarGradient(index) {
+            const gradients = [
+                'from-emerald-500 to-teal-600',
+                'from-indigo-500 to-violet-600',
+                'from-sky-500 to-cyan-600',
+                'from-amber-500 to-orange-600',
+                'from-rose-500 to-pink-600'
+            ];
+            return gradients[index % gradients.length];
         }
 
         function getFilteredWarga() {
@@ -1935,10 +2291,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         function getGenderBadge(jk) {
             if (jk === 'L') {
-                return `<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200" title="Laki-laki">L</span>`;
+                return `<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200/80" title="Laki-laki">L</span>`;
             }
             if (jk === 'P') {
-                return `<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-800 border border-pink-200" title="Perempuan">P</span>`;
+                return `<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200/80" title="Perempuan">P</span>`;
             }
             return `<span class="text-xs text-slate-400">-</span>`;
         }
@@ -1961,7 +2317,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             document.getElementById('stat-total').textContent = total;
             const statGenderEl = document.getElementById('stat-gender');
-            if (statGenderEl) statGenderEl.textContent = `L: ${totalL} • P: ${totalP}`;
+            if (statGenderEl) {
+                statGenderEl.innerHTML = `
+                    <span class="px-2 py-0.5 rounded-full bg-sky-100/90 text-sky-700">L: ${totalL}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-rose-100/90 text-rose-700">P: ${totalP}</span>`;
+            }
             document.getElementById('stat-kk').textContent = totalKepala;
             document.getElementById('stat-anggota').textContent = totalAnggota;
 
@@ -1973,11 +2333,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             if (filtered.length === 0) {
                 container.innerHTML = `
-                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
-                        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                    <div class="glass-panel rounded-3xl p-12 text-center">
+                        <div class="w-16 h-16 bg-white/80 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400 shadow-sm">
                             <i data-lucide="search-x" class="w-8 h-8"></i>
                         </div>
-                        <h3 class="text-base font-semibold text-slate-800">Tidak ada data warga ditemukan</h3>
+                        <h3 class="text-base font-bold text-slate-800">Tidak ada data warga ditemukan</h3>
                         <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau tambah data warga baru.</p>
                     </div>`;
                 lucide.createIcons();
@@ -1986,7 +2346,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
             if (viewMode === 'table') {
                 const rows = filtered.map((w, index) => `
-                    <tr class="hover:bg-slate-50/80 transition border-b border-slate-100 last:border-0">
+                    <tr class="hover:bg-white/70 transition border-b border-slate-200/60 last:border-0">
                         <td class="px-5 py-3.5 text-sm text-slate-400 font-medium">${index + 1}</td>
                         <td class="px-5 py-3.5 font-semibold text-slate-800">${escapeHtml(w.nama)}</td>
                         <td class="px-4 py-3.5 text-center">${getGenderBadge(w.jenisKelamin)}</td>
@@ -1995,80 +2355,148 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                         <td class="px-5 py-3.5 font-mono text-sm text-slate-600">${w.nik}</td>
                         <td class="px-5 py-3.5">${getStatusBadge(w.status)}</td>
                         <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                            <button onclick="openWargaModal('${w.id}')" title="Edit" class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                            <button onclick="openWargaModal('${w.id}')" title="Edit" class="p-2 text-sky-600 hover:bg-sky-100/80 rounded-xl transition">
                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                             </button>
-                            <button onclick="askDelete('warga', '${w.id}', '${escapeHtml(w.nama)}')" title="Hapus" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition ml-1">
+                            <button onclick="askDelete('warga', '${w.id}', '${escapeHtml(w.nama)}')" title="Hapus" class="p-2 text-rose-600 hover:bg-rose-100/80 rounded-xl transition ml-1">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </td>
                     </tr>`).join('');
 
                 container.innerHTML = `
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="glass-panel rounded-3xl overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
-                                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                        <th class="px-5 py-3.5 w-12">No</th>
-                                        <th class="px-5 py-3.5">Nama Lengkap</th>
-                                        <th class="px-4 py-3.5 text-center">L/P</th>
-                                        <th class="px-5 py-3.5">TTL</th>
-                                        <th class="px-5 py-3.5">Nomor KK</th>
-                                        <th class="px-5 py-3.5">NIK</th>
-                                        <th class="px-5 py-3.5">Status Keluarga</th>
-                                        <th class="px-5 py-3.5 text-right">Aksi</th>
+                                    <tr class="bg-white/60 border-b border-slate-200/80 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                        <th class="px-5 py-4 w-12">No</th>
+                                        <th class="px-5 py-4">Nama Lengkap</th>
+                                        <th class="px-4 py-4 text-center">L/P</th>
+                                        <th class="px-5 py-4">TTL</th>
+                                        <th class="px-5 py-4">Nomor KK</th>
+                                        <th class="px-5 py-4">NIK</th>
+                                        <th class="px-5 py-4">Status Keluarga</th>
+                                        <th class="px-5 py-4 text-right">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100">${rows}</tbody>
+                                <tbody class="divide-y divide-slate-200/50">${rows}</tbody>
                             </table>
                         </div>
-                        <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 text-xs text-slate-500">
+                        <div class="bg-white/50 px-5 py-3 border-t border-slate-200/70 text-xs text-slate-500 font-medium">
                             Menampilkan <strong>${filtered.length}</strong> data warga
                         </div>
                     </div>`;
             } else {
+                // Mode default: Grup KK (Hanya Kepala Keluarga ringkas, klik untuk expand)
                 const groups = {};
                 filtered.forEach(w => {
                     if (!groups[w.noKK]) groups[w.noKK] = [];
                     groups[w.noKK].push(w);
                 });
 
-                let html = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">`;
+                const queryLower = query.toLowerCase();
+                let html = `<div class="space-y-3.5">`;
+                let cardIdx = 0;
+
                 for (const [noKK, members] of Object.entries(groups)) {
                     const kepala = members.find(m => m.status === 'Kepala Keluarga');
-                    const titleName = kepala ? kepala.nama : 'Keluarga (Kepala belum terdata)';
-                    const memberRows = members.map(w => `
-                        <div class="flex items-center justify-between py-2.5 border-b border-slate-100 last:border-0">
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <span class="font-medium text-sm text-slate-800">${escapeHtml(w.nama)}</span>
-                                    ${getGenderBadge(w.jenisKelamin)}
-                                    ${w.status === 'Kepala Keluarga' ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+                    const titleName = kepala ? kepala.nama : members[0].nama;
+                    const kepalaJK = kepala ? kepala.jenisKelamin : members[0].jenisKelamin;
+
+                    // Ambil seluruh anggota asli KK tersebut agar saat dibuka tetap lengkap
+                    const fullMembers = wargaData
+                        .filter(w => w.noKK === noKK)
+                        .sort((a, b) => {
+                            if (a.status === 'Kepala Keluarga') return -1;
+                            if (b.status === 'Kepala Keluarga') return 1;
+                            return a.nama.localeCompare(b.nama);
+                        });
+
+                    // Jika pengguna mencari anggota tertentu, otomatis expand kartu KK-nya
+                    const memberMatchedSearch = queryLower.length > 0 && fullMembers.some(m =>
+                        m.status !== 'Kepala Keluarga' && (
+                            m.nama.toLowerCase().includes(queryLower) ||
+                            m.nik.includes(queryLower) ||
+                            (m.tempatLahir || '').toLowerCase().includes(queryLower)
+                        )
+                    );
+                    const isOpen = expandedKKSet.has(noKK) || memberMatchedSearch;
+
+                    const memberRows = fullMembers.map(w => `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 px-4 rounded-2xl bg-white/75 border border-white/80 hover:bg-white transition shadow-sm">
+                            <div class="flex items-start gap-3">
+                                <div class="mt-0.5 w-8 h-8 rounded-xl ${w.status === 'Kepala Keluarga' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'} flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                                    ${w.status === 'Kepala Keluarga' ? '<i data-lucide="crown" class="w-4 h-4"></i>' : getInitials(w.nama)}
                                 </div>
-                                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(formatTTL(w.tempatLahir, w.tanggalLahir))}</div>
-                                <div class="text-xs text-slate-500 font-mono mt-0.5">NIK: ${w.nik} • <span class="font-sans text-slate-600 font-medium">${w.status}</span></div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-sm text-slate-800">${escapeHtml(w.nama)}</span>
+                                        ${getGenderBadge(w.jenisKelamin)}
+                                        ${getStatusBadge(w.status)}
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                        <span class="font-mono"><strong class="text-slate-600">NIK:</strong> ${w.nik}</span>
+                                        <span><strong class="text-slate-600">TTL:</strong> ${escapeHtml(formatTTL(w.tempatLahir, w.tanggalLahir))}</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="flex items-center">
-                                <button onclick="openWargaModal('${w.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                                <button onclick="askDelete('warga', '${w.id}', '${escapeHtml(w.nama)}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <div class="flex items-center gap-1 self-end sm:self-center">
+                                <button onclick="openWargaModal('${w.id}')" title="Edit Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    <span class="sm:hidden">Edit</span>
+                                </button>
+                                <button onclick="askDelete('warga', '${w.id}', '${escapeHtml(w.nama)}')" title="Hapus Data" class="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span class="sm:hidden">Hapus</span>
+                                </button>
                             </div>
                         </div>`).join('');
 
                     html += `
-                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
-                            <div class="bg-emerald-50/70 px-5 py-3.5 border-b border-emerald-100 flex items-center justify-between">
-                                <div>
-                                    <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider font-mono">KK: ${noKK}</p>
-                                    <h3 class="font-bold text-slate-800 text-sm mt-0.5">Keluarga ${escapeHtml(titleName)}</h3>
+                        <div class="glass-panel glass-card-hover rounded-3xl overflow-hidden">
+                            <!-- Header Kartu: Hanya Kepala Keluarga (Bisa Diklik untuk Expand) -->
+                            <button type="button" onclick="toggleKKCard('${noKK}')" class="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-white/50 transition focus:outline-none">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${getAvatarGradient(cardIdx)} text-white font-extrabold text-sm flex items-center justify-center shadow-md flex-shrink-0">
+                                        ${getInitials(titleName)}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="font-bold text-slate-800 text-base truncate">${escapeHtml(titleName)}</h3>
+                                            ${getGenderBadge(kepalaJK)}
+                                            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100/80 text-emerald-700 border border-emerald-200/70">
+                                                Kepala Keluarga
+                                            </span>
+                                        </div>
+                                        <p class="text-xs font-mono text-slate-500 mt-0.5">No. KK: <span class="text-slate-700 font-semibold">${noKK}</span></p>
+                                    </div>
                                 </div>
-                                <span class="bg-white text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-200 shadow-sm">${members.length} Jiwa</span>
+                                <div class="flex items-center gap-2.5 flex-shrink-0">
+                                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-sm whitespace-nowrap">
+                                        ${fullMembers.length} Jiwa
+                                    </span>
+                                    <div class="w-8 h-8 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-center text-slate-500 shadow-sm">
+                                        <i id="kk-chevron-${noKK}" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}"></i>
+                                    </div>
+                                </div>
+                            </button>
+
+                            <!-- Detail Anggota Keluarga (Muncul saat diklik) -->
+                            <div id="kk-panel-${noKK}" class="accordion-content ${isOpen ? 'open' : ''}">
+                                <div class="accordion-inner">
+                                    <div class="px-5 pb-5 pt-2 border-t border-slate-200/60 bg-slate-50/40 space-y-2.5">
+                                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Daftar Anggota Keluarga (${fullMembers.length} Orang)</p>
+                                        ${memberRows}
+                                    </div>
+                                </div>
                             </div>
-                            <div class="px-5 py-2 flex-grow">${memberRows}</div>
                         </div>`;
+                    cardIdx++;
                 }
                 html += `</div>`;
                 container.innerHTML = html;
+                updateToggleAllButtonLabel();
             }
             lucide.createIcons();
         }
